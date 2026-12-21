@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { loadReport } from '../../../lib/report.js';
 import { categoryTabs, withJosa } from '../../../lib/analyze.js';
 import { GenRankError, genrankUrl } from '../../../lib/genrank.js';
+import { summarize } from '../../../lib/summary.js';
+import { WatchButton } from '../../watch.jsx';
 
 export const revalidate = 21600; // 6시간 (lib/genrank.js REVALIDATE 와 같게)
 
@@ -63,6 +65,7 @@ export default async function Report({ params, searchParams }) {
             ))}
           </nav>
         )}
+        {category && <WatchButton snap={summarize(r)} />}
       </header>
 
       {!category ? (
@@ -114,6 +117,7 @@ export default async function Report({ params, searchParams }) {
                 <span className="muted"> 함께 언급된 브랜드 기록이 없어 이 업종 질문을 모두 셌어요. 다른 세부 분야 질문이 섞여 있으면 공백이 실제보다 많아 보일 수 있어요.</span>
               )}
             </p>
+            <p className="swipe">← 표를 옆으로 밀면 AI 6곳을 모두 볼 수 있어요 →</p>
             <div className="scroll">
               <table className="grid">
                 <thead>

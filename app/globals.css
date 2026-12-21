@@ -43,3 +43,36 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
 .grid tr.other { opacity: .45; }
 .grid tr.other .cell.gap { background: transparent; }
 .grid tr.divider td { font-size: 12px; color: #6b7280; padding: 10px 8px 4px; border-bottom: 1px dashed #d1d5db; background: transparent; }
+
+/* 첫 화면 실제 데이터 예시 · 관심 브랜드 */
+.samples { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+.sample { border:1px solid var(--line); border-radius:12px; padding:16px; background:#fff; }
+.sample header { margin-bottom:10px; }
+.sample .nums { list-style:none; padding:0; margin:0 0 10px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.sample .nums li { border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+.sample .nums b { font-size:22px; display:block; } .sample .nums small { font-size:13px; color:var(--muted); } .sample .nums span { font-size:12px; color:var(--muted); }
+.sample p { margin:8px 0; font-size:15px; } .sample .more { font-weight:700; }
+.diff li { margin:6px 0; }
+.watch { margin-top:12px; font-size:14px; }
+.watch button { border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:999px; padding:6px 14px; font-weight:700; cursor:pointer; }
+.watch button.on { background:var(--accent); color:#fff; }
+.watch .delta { margin:8px 0 0; padding:8px 12px; background:#eff6ff; border-radius:8px; }
+.watchlist ul { padding-left:18px; }
+@media (max-width:640px) {
+  .samples { grid-template-columns:1fr; }
+  .sample .nums b { font-size:19px; }
+  .hero h1 { font-size:24px; } .hero .lead { font-size:15px; }
+  main { padding:16px 12px 32px; }
+  .grid th[scope=row] { min-width:150px; }
+}
+
+/* 공백 표: 좁은 화면에서는 줄이지 않고 옆으로 밀어 보게, 질문 칸은 고정 */
+.grid { min-width:860px; }
+.grid th[scope=row] { position:sticky; left:0; background:#fff; z-index:1; }
+.grid tr.other th[scope=row] { background:#fff; }
+.swipe { display:none; }
+@media (max-width:640px) {
+  .grid { min-width:760px; font-size:13px; }
+  .grid th[scope=row] { min-width:128px; max-width:128px; box-shadow:2px 0 0 var(--line); }
+  .swipe { display:block; font-size:13px; color:var(--muted); margin:4px 0; }
+}
