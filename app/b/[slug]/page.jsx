@@ -1,0 +1,170 @@
+import { Fragment } from 'react';
+import { notFound } from 'next/navigation';
+import { loadReport } from '../../../lib/report.js';
+import { categoryTabs } from '../../../lib/analyze.js';
+import { GenRankError, genrankUrl } from '../../../lib/genrank.js';
+
+export const revalidate = 21600; // 6시간 (lib/genrank.js REVALIDATE 와 같게)
+
+const pct = (r) => (r == null ? '—' : `${Math.round(r * 100)}%`);
+const LEVEL = { important: ['중요', 'lv-imp'], check: ['확인', 'lv-chk'], info: ['참고', 'lv-info'], good: ['좋음', 'lv-good'] };
+const INTENT = { best: '추천', compare: '비교', choose: '선택', transactional: '구매' };
+
+async function get(params, searchParams) {
+  const { slug } = await params;
+  const c = (await searchParams)?.c;
+  try {
+    return await loadReport(decodeURIComponent(slug), typeof c === 'string' ? c : undefined);
+  } catch (e) {
+    if (e instanceof GenRankError && (e.status === 404 || e.status === 410)) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params, searchParams }) {
+  try {
+    const r = await get(params, searchParams);
+    const d = r.diag;
+    return {
+      title: `${r.entity.name} AI 추천 진단${r.category ? ` — ${r.category.name_ko}` : ''}`,
+      description: r.category
+        ? `${r.entity.name}은(는) AI 6곳 중 ${d.seenOn}곳에서 언급됐고(4주 ${d.total.mentions}/${d.total.trials}회), 질문×AI ${r.gaps.summary.measured}칸 중 ${r.gaps.summary.gaps}칸에서 빠졌어요. 출처: GenRank.com`
+        : `${r.entity.name} AI 추천 진단. 출처: GenRank.com`,
+      alternates: { canonical: `/b/${encodeURIComponent(r.entity.slug)}` },
+    };
+  } catch {
+    return { title: 'AI 추천 진단' };
+  }
+}
+
+export default async function Report({ params, searchParams }) {
+  let r;
+  try {
+    r = await get(params, searchParams);
+  } catch (e) {
+    const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    return <p className="note">{msg}</p>;
+  }
+  const { entity, category, diag, gaps, checklist, categories } = r;
+
+  return (
+    <article>
+      <header className="rep-head">
+        <h1>{entity.name} <span className="muted">AI 추천 진단</span></h1>
+        <p className="muted">
+          {entity.website && <>{entity.website} · </>}
+          기준 주 {r.weekStart ?? '—'} (매주 일요일 갱신) ·{' '}
+          <a href={genrankUrl.entity(entity.slug)} target="_blank" rel="noopener">GenRank.com에서 {entity.name} 보기 ↗</a>
+        </p>
+        {categoryTabs(categories).length > 1 && (
+          <nav className="tabs" aria-label="업종 선택">
+            {categoryTabs(categories).map((c) => (
+              <a key={c.key} href={`?c=${encodeURIComponent(c.key)}`} aria-current={c.key === category?.key ? 'page' : undefined}>{c.name_ko ?? c.key}</a>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      {!category ? (
+        <p className="note">이 브랜드는 아직 측정된 업종이 없어요.</p>
+      ) : (
+        <>
+          <section>
+            <h2>① 진단 — {category.name_ko}에서 AI가 얼마나 언급하나</h2>
+            <div className="kpis">
+              <div><b>{diag.seenOn}<small>/{diag.surfaces.length}</small></b><span>언급한 AI</span></div>
+              <div><b>{diag.total.mentions}<small>/{diag.total.trials}</small></b><span>최근 4주 AI 6곳에 이 업종 질문을 {diag.total.trials}번 던져 {diag.total.mentions}번 언급</span></div>
+              <div><b>{diag.rank ?? '—'}<small>{diag.totalBrands ? `/${diag.totalBrands}` : ''}</small></b><span>GenRank.com 업종 순위 · 기준 주 {r.weekStart ?? '—'} · AI 언급 기준(품질·판매 순위 아님)</span></div>
+            </div>
+            <table className="bars">
+              <thead><tr><th>AI</th><th>언급</th><th>언급률</th><th>가중치</th></tr></thead>
+              <tbody>
+                {diag.surfaces.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.label}</td>
+                    <td>{s.mentions}/{s.trials}</td>
+                    <td><span className="bar" style={{ '--w': `${Math.round((s.rate ?? 0) * 100)}%` }} />{pct(s.rate)}</td>
+                    <td className="muted">{s.weight}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!diag.inMatrix && <p className="note">이 업종 상위 표에 없어 AI별 언급을 가져오지 못했어요.</p>}
+            {diag.competitors.length > 0 && (
+              <p>
+                같은 업종 상위 브랜드:{' '}
+                {diag.competitors.map((c, i) => (
+                  <span key={c.id}>{i > 0 && ' · '}<a href={`/b/${encodeURIComponent(c.slug)}?c=${encodeURIComponent(category.key)}`}>{c.rank}위 {c.name}</a> <span className="muted">({c.mentions}/{c.trials})</span></span>
+                ))}{' '}
+                <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener" className="muted">GenRank.com {category.name_ko} 순위 ↗</a>
+              </p>
+            )}
+          </section>
+
+          <section>
+            <h2>② 공백 — 어떤 질문, 어떤 AI에서 빠지나</h2>
+            <p>
+              최근 4주, 질문 {gaps.summary.nearQuestions}개 × AI {diag.surfaces.length}곳 = <b>{gaps.summary.measured}칸</b> 중{' '}
+              <b className="gapnum">{gaps.summary.gaps}칸</b>에서 {entity.name}이(가) 한 번도 언급되지 않았어요.
+              {gaps.summary.otherQuestions > 0 && (
+                <span className="muted"> 이 업종의 다른 질문 {gaps.summary.otherQuestions}개에서는 {entity.name}도, 함께 자주 언급되던 브랜드도 나오지 않았어요. 같은 경쟁 구도의 질문이 아닐 수 있어서 이 수에서는 따로 뺐고(분모가 질문 {gaps.summary.nearQuestions}개 기준인 이유), 표 아래쪽 흐린 줄에 AI가 대신 답한 이름과 함께 보여 드려요.</span>
+              )}
+              {!gaps.summary.filtered && gaps.rows.length > 1 && (
+                <span className="muted"> 함께 언급된 브랜드 기록이 없어 이 업종 질문을 모두 셌어요. 다른 세부 분야 질문이 섞여 있으면 공백이 실제보다 많아 보일 수 있어요.</span>
+              )}
+            </p>
+            <div className="scroll">
+              <table className="grid">
+                <thead>
+                  <tr><th>질문</th>{diag.surfaces.map((s) => <th key={s.id}>{s.label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {gaps.rows.map((q, i) => (
+                    <Fragment key={q.slug}>
+                    {!q.near && (i === 0 || gaps.rows[i - 1].near) && (
+                      <tr className="divider"><td colSpan={diag.surfaces.length + 1}>같은 경쟁 구도가 아닐 수 있는 질문 — 공백 수에서 제외</td></tr>
+                    )}
+                    <tr className={q.near ? undefined : 'other'}>
+                      <th scope="row">
+                        <a href={genrankUrl.question(q.slug)} target="_blank" rel="noopener">{q.text}</a>
+                        {q.intent && <span className="chip">{INTENT[q.intent] ?? q.intent}</span>}
+                      </th>
+                      {q.cells.map((c) => (
+                        <td key={c.surface} className={`cell ${c.status}`}>
+                          {c.status === 'seen' && <><b>●</b> {c.mentions}/{c.trials}{c.meanRank != null && <small> 평균 {Math.round(c.meanRank * 10) / 10}번째</small>}</>}
+                          {c.status === 'gap' && <><b>○ 공백</b>{c.instead.length > 0 && <small> 대신: {c.instead.map((x) => x.name).join(', ')}</small>}</>}
+                          {(c.status === 'unmeasured' || c.status === 'unknown') && <span className="muted">측정 없음</span>}
+                        </td>
+                      ))}
+                    </tr>
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted">● 언급(언급 횟수/질문 횟수, 언급됐을 때 답변 속 평균 위치) · ○ 4주 동안 한 번도 언급되지 않음. 질문을 누르면 GenRank.com 원문 답변으로 이동해요.</p>
+          </section>
+
+          <section>
+            <h2>③ 점검 — 무엇부터 확인할까</h2>
+            <ul className="checklist">
+              {checklist.map((it, i) => (
+                <li key={i} className={LEVEL[it.level][1]}>
+                  <span className="lv">{LEVEL[it.level][0]}</span>
+                  <div><b>{it.title}</b><p>{it.detail}</p>{it.evidence && <small className="muted">근거: {it.evidence}</small>}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      <p className="source">
+        <b>출처: GenRank.com</b> — <a href={genrankUrl.entity(entity.slug)} target="_blank" rel="noopener">{entity.name}</a>
+        {category && <> · <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener">{category.name_ko} 순위</a></>}
+        {' '}· <a href={genrankUrl.methodology()} target="_blank" rel="noopener">측정 방법</a>
+        {r.methodology && <> · 방법론 {r.methodology}</>}. 수치는 GenRank.com 응답을 그대로 셌고, 언급률만 직접 나눠 계산했어요.
+      </p>
+    </article>
+  );
+}
