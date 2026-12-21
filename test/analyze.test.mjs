@@ -1,7 +1,7 @@
 // 판정 로직 단위 테스트 — 아래 값은 sample-response.md 의 응답 "형태"만 따른 합성 데이터다(실제 측정값 아님).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diagnose, findGaps, buildChecklist, pickCategory, categoryTabs, surfaceLabel } from '../lib/analyze.js';
+import { diagnose, findGaps, buildChecklist, pickCategory, categoryTabs, surfaceLabel, withJosa } from '../lib/analyze.js';
 
 const ME = { id: 'me', slug: '우리치과', name: '우리치과' };
 const S = ['openai/gpt-6-luna', 'serpapi/naver-ai-overview', 'anthropic/claude-haiku-5.5'];
@@ -133,4 +133,12 @@ test('공백: 이 브랜드도 함께 언급되던 브랜드도 안 나온 질�
   assert.equal(g.summary.otherQuestions, 1);
   // 함께 언급 기록이 없으면 전부 포함(기존 동작)
   assert.equal(findGaps({ entity, surfaces, questions, results }).summary.gaps, 2);
+});
+
+test('조사: 받침 유무와 영문 AI 이름', () => {
+  assert.equal(withJosa('네이버 AI 브리핑', '이', '가'), '네이버 AI 브리핑이');
+  assert.equal(withJosa('구글 AI 개요', '이', '가'), '구글 AI 개요가');
+  assert.equal(withJosa('네이버 AI탭', '이', '가'), '네이버 AI탭이');
+  assert.equal(withJosa('ChatGPT', '이', '가'), 'ChatGPT가');
+  assert.equal(withJosa('Claude', '이', '가'), 'Claude가');
 });

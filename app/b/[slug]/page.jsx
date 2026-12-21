@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import { loadReport } from '../../../lib/report.js';
-import { categoryTabs } from '../../../lib/analyze.js';
+import { categoryTabs, withJosa } from '../../../lib/analyze.js';
 import { GenRankError, genrankUrl } from '../../../lib/genrank.js';
 
 export const revalidate = 21600; // 6시간 (lib/genrank.js REVALIDATE 와 같게)
@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }) {
     return {
       title: `${r.entity.name} AI 추천 진단${r.category ? ` — ${r.category.name_ko}` : ''}`,
       description: r.category
-        ? `${r.entity.name}은(는) AI 6곳 중 ${d.seenOn}곳에서 언급됐고(4주 ${d.total.mentions}/${d.total.trials}회), 질문×AI ${r.gaps.summary.measured}칸 중 ${r.gaps.summary.gaps}칸에서 빠졌어요. 출처: GenRank.com`
+        ? `${withJosa(r.entity.name, '은', '는')} AI 6곳 중 ${d.seenOn}곳에서 언급됐고(4주 ${d.total.mentions}/${d.total.trials}회), 질문×AI ${r.gaps.summary.measured}칸 중 ${r.gaps.summary.gaps}칸에서 빠졌어요. 출처: GenRank.com`
         : `${r.entity.name} AI 추천 진단. 출처: GenRank.com`,
       alternates: { canonical: `/b/${encodeURIComponent(r.entity.slug)}` },
     };
@@ -97,6 +97,7 @@ export default async function Report({ params, searchParams }) {
                   <span key={c.id}>{i > 0 && ' · '}<a href={`/b/${encodeURIComponent(c.slug)}?c=${encodeURIComponent(category.key)}`}>{c.rank}위 {c.name}</a> <span className="muted">({c.mentions}/{c.trials})</span></span>
                 ))}{' '}
                 <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener" className="muted">GenRank.com {category.name_ko} 순위 ↗</a>
+                <br /><small className="muted">순위는 GenRank.com 점수 기준(AI별 가중치 반영, 자세한 건 측정 방법 참고)이라 괄호 속 언급 횟수 순서와 다를 수 있어요.</small>
               </p>
             )}
           </section>
@@ -105,7 +106,7 @@ export default async function Report({ params, searchParams }) {
             <h2>② 공백 — 어떤 질문, 어떤 AI에서 빠지나</h2>
             <p>
               최근 4주, 질문 {gaps.summary.nearQuestions}개 × AI {diag.surfaces.length}곳 = <b>{gaps.summary.measured}칸</b> 중{' '}
-              <b className="gapnum">{gaps.summary.gaps}칸</b>에서 {entity.name}이(가) 한 번도 언급되지 않았어요.
+              <b className="gapnum">{gaps.summary.gaps}칸</b>에서 {withJosa(entity.name, '이', '가')} 한 번도 언급되지 않았어요.
               {gaps.summary.otherQuestions > 0 && (
                 <span className="muted"> 이 업종의 다른 질문 {gaps.summary.otherQuestions}개에서는 {entity.name}도, 함께 자주 언급되던 브랜드도 나오지 않았어요. 같은 경쟁 구도의 질문이 아닐 수 있어서 이 수에서는 따로 뺐고(분모가 질문 {gaps.summary.nearQuestions}개 기준인 이유), 표 아래쪽 흐린 줄에 AI가 대신 답한 이름과 함께 보여 드려요.</span>
               )}
