@@ -5,6 +5,7 @@ import { categoryTabs, withJosa } from '../../../lib/analyze.js';
 import { GenRankError, genrankUrl } from '../../../lib/genrank.js';
 import { summarize } from '../../../lib/summary.js';
 import { WatchButton } from '../../watch.jsx';
+import { CopyButton, ShareButton } from '../../actions.jsx';
 
 export const revalidate = 21600; // 6시간 (lib/genrank.js REVALIDATE 와 같게)
 
@@ -47,7 +48,7 @@ export default async function Report({ params, searchParams }) {
     const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
-  const { entity, category, diag, gaps, checklist, categories } = r;
+  const { entity, category, diag, gaps, checklist, categories, found } = r;
 
   return (
     <article>
@@ -65,13 +66,43 @@ export default async function Report({ params, searchParams }) {
             ))}
           </nav>
         )}
-        {category && <WatchButton snap={summarize(r)} />}
+        {category && <div className="head-acts"><WatchButton snap={summarize(r)} /><ShareButton title={`${entity.name} AI 추천 진단`} /></div>}
       </header>
 
       {!category ? (
         <p className="note">이 브랜드는 아직 측정된 업종이 없어요.</p>
       ) : (
         <>
+          {found && (found.takers.length > 0 || found.split || found.strong) && (
+            <section className="found">
+              <h2>이번 주 발견 <span className="muted">— 데이터에서 자동으로 뽑은 사실</span></h2>
+              <ol>
+                {found.takers.length > 0 && (
+                  <li>
+                    <b>{withJosa(entity.name, '이', '가')} 빠진 칸에서 가장 자주 언급된 브랜드</b>:{' '}
+                    {found.takers.map((t, i) => (
+                      <span key={t.id}>{i > 0 && ' · '}{t.slug ? <a href={`/b/${encodeURIComponent(t.slug)}?c=${encodeURIComponent(category.key)}`}>{t.name}</a> : t.name} <b>{t.cells}칸</b>{t.slug && <> <a className="gr" href={genrankUrl.entity(t.slug)} target="_blank" rel="noopener" aria-label={`GenRank.com에서 ${t.name} 보기`}>GenRank ↗</a></>}</span>
+                    ))}
+                    <br /><small className="muted">같은 경쟁 구도 질문의 공백 {found.gapCells}칸 중, 그 칸에서 언급된 횟수 기준이에요. 순위·품질 평가가 아니에요.</small>
+                  </li>
+                )}
+                {found.split && (
+                  <li>
+                    <b>AI끼리 가장 크게 갈리는 곳</b>: {withJosa(found.split.hi.label, '은', '는')} {found.split.hi.trials}번 중 {found.split.hi.mentions}번({pct(found.split.hi.rate)}),{' '}
+                    {withJosa(found.split.lo.label, '은', '는')} {found.split.lo.trials}번 중 {found.split.lo.mentions}번({pct(found.split.lo.rate)}) 언급했어요.
+                    <br /><small className="muted">같은 업종 질문인데도 AI마다 {withJosa(entity.name, '을', '를')} 언급하는 정도가 달라요. 아래 ① 표에서 6곳을 모두 볼 수 있어요.</small>
+                  </li>
+                )}
+                {found.strong && (
+                  <li>
+                    <b>가장 강한 질문</b>: “<a href={genrankUrl.question(found.strong.slug)} target="_blank" rel="noopener">{found.strong.text}</a>”에서는 AI {found.strong.of}곳 중 {found.strong.seen}곳이 {withJosa(entity.name, '을', '를')} 언급했어요.
+                  </li>
+                )}
+              </ol>
+              <p className="muted">기준 주 {r.weekStart ?? '—'} · 최근 4주 · 출처: <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener">GenRank.com {category.name_ko}</a></p>
+            </section>
+          )}
+
           <section>
             <h2>① 진단 — {category.name_ko}에서 AI가 얼마나 언급하나</h2>
             <div className="kpis">
@@ -111,7 +142,7 @@ export default async function Report({ params, searchParams }) {
               최근 4주, 질문 {gaps.summary.nearQuestions}개 × AI {diag.surfaces.length}곳 = <b>{gaps.summary.measured}칸</b> 중{' '}
               <b className="gapnum">{gaps.summary.gaps}칸</b>에서 {withJosa(entity.name, '이', '가')} 한 번도 언급되지 않았어요.
               {gaps.summary.otherQuestions > 0 && (
-                <span className="muted"> 이 업종의 다른 질문 {gaps.summary.otherQuestions}개에서는 {entity.name}도, 함께 자주 언급되던 브랜드도 나오지 않았어요. 같은 경쟁 구도의 질문이 아닐 수 있어서 이 수에서는 따로 뺐고(분모가 질문 {gaps.summary.nearQuestions}개 기준인 이유), 표 아래쪽 흐린 줄에 AI가 대신 답한 이름과 함께 보여 드려요.</span>
+                <span className="muted"> 이 업종의 다른 질문 {gaps.summary.otherQuestions}개에서는 {entity.name}도, 함께 자주 언급되던 브랜드도 나오지 않았어요. 같은 경쟁 구도의 질문이 아닐 수 있어서 이 수에서는 따로 뺐고(분모가 질문 {gaps.summary.nearQuestions}개 기준인 이유), 표 아래쪽 흐린 줄에 그 칸에서 AI가 언급한 이름과 함께 보여 드려요.</span>
               )}
               {!gaps.summary.filtered && gaps.rows.length > 1 && (
                 <span className="muted"> 함께 언급된 브랜드 기록이 없어 이 업종 질문을 모두 셌어요. 다른 세부 분야 질문이 섞여 있으면 공백이 실제보다 많아 보일 수 있어요.</span>
@@ -137,7 +168,7 @@ export default async function Report({ params, searchParams }) {
                       {q.cells.map((c) => (
                         <td key={c.surface} className={`cell ${c.status}`}>
                           {c.status === 'seen' && <><b>●</b> {c.mentions}/{c.trials}{c.meanRank != null && <small> 평균 {Math.round(c.meanRank * 10) / 10}번째</small>}</>}
-                          {c.status === 'gap' && <><b>○ 공백</b>{c.instead.length > 0 && <small> 대신: {c.instead.map((x) => x.name).join(', ')}</small>}</>}
+                          {c.status === 'gap' && <><b>○ 공백</b>{c.instead.length > 0 && <small> 이 칸 언급: {c.instead.map((x) => x.name).join(', ')}</small>}</>}
                           {(c.status === 'unmeasured' || c.status === 'unknown') && <span className="muted">측정 없음</span>}
                         </td>
                       ))}
@@ -151,12 +182,22 @@ export default async function Report({ params, searchParams }) {
           </section>
 
           <section>
-            <h2>③ 점검 — 무엇부터 확인할까</h2>
+            <h2>③ 점검 — 무엇부터 확인하고, 바로 해 볼 것</h2>
+            <p className="muted">버튼은 복사·검색 링크만 만들어요. 사이트를 대신 바꾸지 않아요.</p>
             <ul className="checklist">
               {checklist.map((it, i) => (
                 <li key={i} className={LEVEL[it.level][1]}>
                   <span className="lv">{LEVEL[it.level][0]}</span>
-                  <div><b>{it.title}</b><p>{it.detail}</p>{it.evidence && <small className="muted">근거: {it.evidence}</small>}</div>
+                  <div>
+                    <b>{it.title}</b><p>{it.detail}</p>{it.evidence && <small className="muted">근거: {it.evidence}</small>}
+                    {it.actions?.length > 0 && (
+                      <div className="acts">
+                        {it.actions.map((a, j) => a.type === 'link'
+                          ? <a key={j} className="act" href={a.href} target="_blank" rel="noopener">{a.label} ↗</a>
+                          : <CopyButton key={j} text={a.text} label={a.label} note={a.note} />)}
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

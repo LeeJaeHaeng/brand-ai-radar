@@ -76,3 +76,24 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
   .grid th[scope=row] { min-width:128px; max-width:128px; box-shadow:2px 0 0 var(--line); }
   .swipe { display:block; font-size:13px; color:var(--muted); margin:4px 0; }
 }
+
+/* 3차: 첫 화면 바로가기·단계, 이번 주 발견, 바로 해 볼 것 버튼 */
+.quick { margin:12px 0 0; font-size:14px; color:var(--muted); }
+.pill { display:inline-block; margin:4px 6px 0 0; padding:4px 12px; border:1px solid var(--accent); border-radius:999px; text-decoration:none; font-weight:700; }
+.steps { list-style:none; counter-reset:st; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0; margin:14px 0 0; }
+.steps li { counter-increment:st; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; color:var(--muted); }
+.steps li::before { content:counter(st); display:inline-block; width:18px; height:18px; margin-right:6px; border-radius:50%; background:var(--ink); color:#fff; font-size:11px; text-align:center; line-height:18px; }
+.steps b { color:var(--ink); }
+.watchlist.empty { border-style:dashed; }
+.found { border-color:#c7d7fe; background:linear-gradient(#f5f8ff,#fff); }
+.found ol { padding-left:20px; margin:8px 0; } .found li { margin:8px 0; }
+.found .gr { font-size:12px; }
+.head-acts { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; }
+.share { margin-top:12px; font-size:14px; }
+.share button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 14px; cursor:pointer; }
+.acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.act { display:inline-block; border:1px solid var(--line); background:#f8fafc; color:var(--accent); border-radius:8px; padding:5px 10px; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
+.act:hover { border-color:var(--accent); }
+.act-wrap small { font-size:12px; }
+.copybox { white-space:pre-wrap; font-size:12px; background:#f1f5f9; padding:8px; border-radius:6px; max-height:200px; overflow:auto; }
+@media (max-width:640px) { .steps { grid-template-columns:1fr 1fr; } }

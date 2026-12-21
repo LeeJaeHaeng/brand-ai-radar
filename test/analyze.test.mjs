@@ -142,3 +142,42 @@ test('조사: 받침 유무와 영문 AI 이름', () => {
   assert.equal(withJosa('ChatGPT', '이', '가'), 'ChatGPT가');
   assert.equal(withJosa('Claude', '이', '가'), 'Claude가');
 });
+
+// ---- 3차: 이번 주 발견, FAQ 틀, robots 허용 줄
+import { findings, faqDraft, robotsAllow } from '../lib/analyze.js';
+
+test('findings: 빠진 칸에서 가장 자주 언급된 브랜드는 칸 수 기준, 자기 자신 제외', () => {
+  const cell = (status, instead = []) => ({ status, instead });
+  const gaps = { rows: [
+    { near: true, slug: 'q1', text: '질문1', seen: 0, gaps: 2, cells: [cell('gap', [{ id: 'b', name: 'B', slug: 'b', mentions: 4 }, { id: 'c', name: 'C', slug: 'c', mentions: 9 }]), cell('gap', [{ id: 'b', name: 'B', slug: 'b', mentions: 1 }])] },
+    { near: true, slug: 'q2', text: '질문2', seen: 2, gaps: 0, cells: [cell('seen'), cell('seen')] },
+    { near: false, slug: 'q3', text: '다른 분야', seen: 0, gaps: 2, cells: [cell('gap', [{ id: 'z', name: 'Z', mentions: 9 }]), cell('gap', [{ id: 'z', name: 'Z', mentions: 9 }])] },
+  ] };
+  const diag = { surfaces: [{ label: 'Claude', trials: 32, mentions: 7, rate: 7 / 32 }, { label: 'ChatGPT', trials: 32, mentions: 4, rate: 4 / 32 }] };
+  const f = findings({ entity: { id: 'a' }, diag, gaps });
+  assert.equal(f.gapCells, 2);
+  assert.deepEqual(f.takers.map((t) => [t.name, t.cells]), [['B', 2], ['C', 1]]);
+  assert.equal(f.split, null); // 22% vs 13%: 10%p 미만이면 말하지 않는다
+  assert.equal(f.strong.slug, 'q2');
+  assert.equal(f.strong.of, 2);
+});
+
+test('findings: 10%p 이상 갈리면 split', () => {
+  const diag = { surfaces: [{ label: 'A', trials: 10, mentions: 5, rate: 0.5 }, { label: 'B', trials: 10, mentions: 1, rate: 0.1 }] };
+  const f = findings({ entity: { id: 'x' }, diag, gaps: { rows: [] } });
+  assert.equal(f.split.hi.label, 'A');
+  assert.equal(f.split.lo.label, 'B');
+  assert.equal(f.strong, null);
+});
+
+test('faqDraft: 답은 지어내지 않고 채울 자리만', () => {
+  const t = faqDraft('교촌치킨', ['치킨 어디가 맛있어?']);
+  const json = JSON.parse(t.replace(/^<script[^>]*>\n/, '').replace(/\n<\/script>$/, ''));
+  assert.equal(json['@type'], 'FAQPage');
+  assert.equal(json.mainEntity[0].name, '치킨 어디가 맛있어?');
+  assert.match(json.mainEntity[0].acceptedAnswer.text, /사실인 내용만 채우세요/);
+});
+
+test('robotsAllow: 실제 User-agent 이름으로', () => {
+  assert.equal(robotsAllow(['oai-searchbot', 'claude-user']), 'User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-User\nAllow: /');
+});

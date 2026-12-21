@@ -46,7 +46,12 @@ export function WatchButton({ snap }) {
 export function WatchList() {
   const [items, setItems] = useState([]);
   useEffect(() => { setItems(Object.values(read()).map((x) => x.latest).filter(Boolean)); }, []);
-  if (!items.length) return null;
+  if (!items.length) return (
+    <section className="watchlist empty">
+      <h2>☆ 내 관심 브랜드</h2>
+      <p className="muted">아직 저장한 브랜드가 없어요. 리포트에서 <b>☆ 관심 브랜드로 저장</b>을 누르면 여기에 모이고, 매주 일요일 갱신 뒤 다시 열면 지난번 본 주 대비 언급·공백 변화를 보여 드려요. 이 브라우저에만 저장돼요(알림은 보내지 않아요).</p>
+    </section>
+  );
   return (
     <section className="watchlist">
       <h2>내 관심 브랜드</h2>

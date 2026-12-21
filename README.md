@@ -27,7 +27,19 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 ## 화면
 
-| 첫 화면(모바일) — 실제 데이터 예시 카드 | 공백 표(모바일) — 질문 칸 고정, 옆으로 밀기 | 공유 그림(og:image) |
+**첫 화면** — 한 줄 문제 → 검색 → 예시 바로 보기 → 4단계(진단·공백·바로 해 볼 것·☆ 저장) → 관심 브랜드 → 실제 데이터 진단 카드
+
+<img src="docs/desktop-home.png" width="720">
+
+**리포트 맨 위 "이번 주 발견"** — 데이터에서 자동으로 뽑은 사실(빠진 칸에서 가장 자주 언급된 브랜드, AI끼리 갈리는 곳, 가장 강한 질문). 모두 GenRank.com 브랜드·질문 페이지로 이어져요.
+
+<img src="docs/report-findings.png" width="720">
+
+**③ 점검 — 바로 해 볼 것** — 점검 항목마다 이어서 할 일을 버튼으로: 인용 출처에서 우리 브랜드 검색, 빠진 질문 FAQ 틀(schema.org FAQPage, 답은 비워 둠) 복사, 막힌 봇의 robots.txt 허용 줄 복사, 리포트 링크 공유
+
+<img src="docs/report-actions.png" width="720">
+
+| 첫 화면(모바일 390px) | 공백 표(모바일) — 질문 칸 고정, 옆으로 밀기 | 공유 그림(og:image) |
 | --- | --- | --- |
 | <img src="docs/mobile-home.png" width="240"> | <img src="docs/mobile-gap-table.png" width="240"> | <img src="docs/og-kyochon.png" width="320"> |
 
@@ -36,7 +48,7 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 | 화면 | 보여 주는 것 | GenRank API |
 | --- | --- | --- |
 | ① 진단 | 언급한 AI 수, 최근 4주 언급/질문 횟수, AI별 언급률(가중치 함께), 같은 업종 상위 브랜드 | `entities/{slug}/overview`, `categories/{key}/matrix` |
-| ② 공백 | 질문 × AI 표: ● 언급(횟수·평균 위치) / ○ 4주 동안 언급 없음 + **그 칸에서 대신 언급된 브랜드** | `categories/{key}/questions`, `questions/results` |
+| ② 공백 | 질문 × AI 표: ● 언급(횟수·평균 위치) / ○ 4주 동안 언급 없음 + **그 칸에서 언급된 다른 브랜드** | `categories/{key}/questions`, `questions/results` |
 | ③ 점검 | 검색·AI 봇 차단 여부, 사이트맵, 브랜드 사이트 인용, **공백이 많은 AI가 이 업종에서 자주 인용한 출처** | `entity.site`, `categories/{key}/citations` |
 
 판정 규칙은 [`lib/analyze.js`](lib/analyze.js)에 모여 있고 단위 테스트가 있습니다.
@@ -49,8 +61,16 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 - **첫 화면 실제 진단 예시**: 업종이 다른 브랜드 2곳(교촌치킨·유디치과)을 이번 주 데이터로 계산해 근거 문장과 함께 보여 줍니다(6시간마다 갱신).
 - **공유 그림**: 리포트마다 브랜드 이름·언급한 AI·4주 언급·공백 칸을 담은 `og:image`를 만듭니다(`app/b/[slug]/opengraph-image.jsx`).
+- **이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`).
 - **관심 브랜드**: `app/watch.jsx` — 서버로 아무것도 보내지 않고 `localStorage`에만 저장합니다.
 - **모바일**: 390px 화면에서 가로 넘침 없음을 확인했고, 공백 표는 질문 칸을 고정한 채 옆으로 밀어 봅니다.
+
+## 디자인 원칙
+
+- **색은 뜻이 있을 때만**: 공백(주황 `--gap`), 언급(초록 배경), 링크·행동(파랑 `--accent`). 토큰은 `app/globals.css` 첫 줄 `:root`에 모았어요.
+- **숫자는 분수로**: "27/192"처럼 분모를 늘 같이 보여 줘서, 비율만 보고 과장되게 읽히지 않게 했어요.
+- **모바일 먼저 확인**: 390px에서 가로 넘침 없음을 브라우저 자동 측정으로 확인했고(`scrollWidth == clientWidth`), 공백 표만 의도적으로 옆으로 밀어 보게 했어요(질문 칸 `position: sticky`). 4단계 안내는 2열로 접혀요.
+- **말투**: 단정하지 않아요. 인과가 확인되지 않은 건 "확인되지 않았어요"라고 적고, AI 추천을 품질·판매 순위처럼 쓰지 않아요.
 
 ## 실행
 
@@ -80,6 +100,7 @@ GENRANK_FIXTURES=$PWD/fixtures npm run dev                          # 기록으�
 app/
   page.jsx            첫 화면(검색 + 실제 데이터 예시 카드)
   watch.jsx           관심 브랜드 저장·지난주 대비 변화(클라이언트)
+  actions.jsx         복사·공유 버튼(클라이언트)
   opengraph-image.jsx 공유 그림(첫 화면·리포트별)
   search/page.jsx     브랜드 검색 결과
   b/[slug]/page.jsx   리포트(서버 렌더링, 브랜드별 메타데이터)
