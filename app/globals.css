@@ -97,3 +97,36 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
 .act-wrap small { font-size:12px; }
 .copybox { white-space:pre-wrap; font-size:12px; background:#f1f5f9; padding:8px; border-radius:6px; max-height:200px; overflow:auto; }
 @media (max-width:640px) { .steps { grid-template-columns:1fr 1fr; } }
+
+/* 4차: 판정 기록 · 바로 해 볼 것 · 질문 판정판 · 로딩 */
+.small { font-size:13px; margin:2px 0 0; }
+.quick-acts { border-color:#fcd9a8; background:linear-gradient(#fffaf2,#fff); }
+.quick-acts ol { padding-left:20px; margin:8px 0; } .quick-acts li { margin:10px 0; }
+.quick-acts .acts { margin-top:6px; }
+.quick-acts .act { font-size:14px; padding:7px 12px; background:#fff; border-color:#f3b562; }
+.ledger td.cell { font-size:13px; line-height:1.35; }
+.ledger td.cell small { display:inline; color:var(--muted); }
+.ledger td.ours { background:#dcfce7; color:#14532d; font-weight:700; }
+.ledger td.also { background:#fef9c3; }
+.ledger td.other-top { background:#f8fafc; }
+.ledger td.none { background:transparent; }
+.ledger .also-tag { display:block !important; color:#854d0e !important; font-weight:600; }
+.ledger td.verdict { white-space:nowrap; font-size:13px; color:var(--muted); }
+.ledger td.verdict b { color:var(--ink); }
+.grid th[scope=row] .gr { margin-left:6px; font-size:12px; text-decoration:none; }
+.boards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.board { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+.board h3 { font-size:15px; margin:0 0 6px; }
+.board ol { margin:0; padding-left:20px; font-size:14px; }
+.board li { margin:3px 0; }
+.board li.mine { background:#dcfce7; border-radius:4px; font-weight:700; }
+.loading { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-top:16px; }
+.skel { height:56px; margin-top:10px; border-radius:10px; background:linear-gradient(90deg,#eef2f7 25%,#f7f9fb 50%,#eef2f7 75%); background-size:200% 100%; animation:sk 1.2s infinite linear; }
+.skel.short { width:60%; }
+@keyframes sk { from { background-position:200% 0; } to { background-position:-200% 0; } }
+@media (max-width:640px) {
+  .boards { grid-template-columns:1fr; }
+  .quick-acts .act { display:block; text-align:center; }
+}
+.moment { display:inline-block; margin:0 0 4px; padding:3px 10px; border-radius:999px; background:#fff7ed; color:#9a3412; font-size:13px; font-weight:700; }
+.sample .ledger-line { background:#f5f8ff; border-radius:8px; padding:8px 10px; }

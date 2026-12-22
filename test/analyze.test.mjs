@@ -181,3 +181,70 @@ test('faqDraft: 답은 지어내지 않고 채울 자리만', () => {
 test('robotsAllow: 실제 User-agent 이름으로', () => {
   assert.equal(robotsAllow(['oai-searchbot', 'claude-user']), 'User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-User\nAllow: /');
 });
+
+// ── 4차: 판정 기록 · 인용 쏠림 · 질문 판정판 ──
+import { verdicts, citeLean, questionBoard } from '../lib/analyze.js';
+
+const S6 = ['a', 'b', 'c'].map((id) => ({ id, label: id.toUpperCase() }));
+const R1 = {
+  question: { slug: 'q1', text: '질문1' },
+  entities: [{ id: 'me', name: '우리', slug: 'me' }, { id: 'x', name: '경쟁', slug: 'x' }, { id: 'y', name: '다른', slug: 'y' }],
+  cells_4w: { cells: [
+    { entity_id: 'x', model_id: 'a', trials: 4, mentions: 4, mean_rank: 1 },
+    { entity_id: 'x', model_id: 'b', trials: 4, mentions: 3, mean_rank: 2 },
+    { entity_id: 'x', model_id: 'c', trials: 4, mentions: 2, mean_rank: 1 },
+    { entity_id: 'y', model_id: 'c', trials: 4, mentions: 3, mean_rank: 3 },
+    { entity_id: 'me', model_id: 'b', trials: 4, mentions: 0 },
+  ] },
+};
+const R2 = {
+  question: { slug: 'q2', text: '질문2' },
+  entities: [{ id: 'me', name: '우리', slug: 'me' }, { id: 'x', name: '경쟁', slug: 'x' }, { id: 'y', name: '다른', slug: 'y' }, { id: 'z', name: '셋째', slug: 'z' }],
+  cells_4w: { cells: [
+    { entity_id: 'me', model_id: 'a', trials: 4, mentions: 2, mean_rank: 1 },
+    { entity_id: 'y', model_id: 'b', trials: 4, mentions: 2, mean_rank: 1 },
+    { entity_id: 'z', model_id: 'c', trials: 4, mentions: 1, mean_rank: 1 },
+    { entity_id: 'me', model_id: 'c', trials: 4, mentions: 1, mean_rank: 2 },
+  ] },
+};
+
+test('verdicts: 칸마다 가장 자주 언급된 브랜드, 경쟁사 독점·갈린 질문', () => {
+  const v = verdicts({ entity: { id: 'me' }, surfaces: S6, questions: [{ slug: 'q1', text: '질문1' }, { slug: 'q2', text: '질문2' }], results: [R1, R2] });
+  const q1 = v.rows.find((r) => r.slug === 'q1');
+  assert.deepEqual(q1.cells.map((c) => c.top.name), ['경쟁', '경쟁', '다른']); // c는 언급 3 > 2
+  assert.equal(q1.unanimous, null);
+  assert.equal(v.summary.cells, 6);
+  assert.equal(v.summary.ours, 1); // q2 의 a 칸
+  assert.equal(v.lockout.rival.name, '경쟁'); // q1: 경쟁이 3곳 모두, 우리는 3곳 모두 빠짐
+  assert.equal(v.lockout.missing, 3);
+  assert.equal(v.split.slug, 'q2'); // 3곳이 서로 다른 브랜드
+  const q2 = v.rows.find((r) => r.slug === 'q2');
+  assert.equal(q2.cells[2].mentioned, true); // c 칸: 셋째가 1위지만 우리도 언급
+});
+
+test('citeLean: 유형별 AI 간 인용 비율 차이가 40%p 이상일 때만', () => {
+  const citations = {
+    week_start: '2026-12-20',
+    answers: [{ model_id: 'a', answers: 8 }, { model_id: 'b', answers: 8 }],
+    types: [
+      { type: 'portal', by_model: [{ model_id: 'a', responses: 7 }, { model_id: 'b', responses: 0 }] },
+      { type: 'media', by_model: [{ model_id: 'a', responses: 3 }, { model_id: 'b', responses: 2 }] },
+    ],
+    domains: [{ domain: 'blog.naver.com', type: 'portal', responses: 7 }],
+  };
+  const l = citeLean({ citations, surfaces: S6.slice(0, 2) });
+  assert.equal(l.label, '포털');
+  assert.equal(l.hi.id, 'a'); assert.equal(l.hi.n, 7); assert.equal(l.lo.n, 0);
+  assert.equal(l.domain, 'blog.naver.com');
+  citations.types[0].by_model[0].responses = 2;
+  assert.equal(citeLean({ citations, surfaces: S6.slice(0, 2) }), null);
+});
+
+test('questionBoard: AI별 상위 브랜드와 만장일치', () => {
+  const r = { ...R1, models: [{ model_id: 'a', name: 'GPT' }, { model_id: 'b', name: 'B' }] };
+  const q = questionBoard(r);
+  assert.equal(q.boards[0].label, 'GPT');
+  assert.equal(q.boards[0].picks[0].name, '경쟁');
+  assert.equal(q.unanimous.name, '경쟁');
+  assert.equal(q.widest[0].ais, 2);
+});

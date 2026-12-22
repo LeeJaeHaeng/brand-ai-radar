@@ -4,9 +4,9 @@ const SITE_URL = process.env.SITE_URL || 'http://localhost:3000';
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: '브랜드 AI 레이더 — AI 추천에서 빠진 곳 찾기', template: '%s · 브랜드 AI 레이더' },
+  title: { default: '브랜드 AI 레이더 — 월요일 회의 전 AI 6곳의 판정 기록', template: '%s · 브랜드 AI 레이더' },
   description:
-    'ChatGPT·네이버 AI 브리핑·Claude·Gemini 등 AI 6곳이 우리 브랜드를 언급하는지, 어떤 질문에서 빠지는지, 무엇을 고치면 되는지 보여 줍니다. 데이터 출처: GenRank.com',
+    '프랜차이즈·병원 마케터가 월요일 주간 회의 전에 여는 AI 판정 기록. ChatGPT·네이버 AI 브리핑·Claude·Gemini 등 AI 6곳이 질문마다 어떤 브랜드를 가장 자주 언급했는지, 우리가 빠진 칸과 바로 해 볼 일을 보여 줍니다. 데이터 출처: GenRank.com',
 };
 
 export default function RootLayout({ children }) {
@@ -15,7 +15,7 @@ export default function RootLayout({ children }) {
       <body>
         <header className="top">
           <a href="/" className="logo">브랜드 AI 레이더</a>
-          <span className="tag">AI 추천 공백 진단</span>
+          <span className="tag">AI 6곳의 판정 기록</span>
         </header>
         <main>{children}</main>
         <footer className="foot">

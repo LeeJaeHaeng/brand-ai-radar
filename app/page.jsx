@@ -34,6 +34,13 @@ function SampleCard({ s }) {
       ) : (
         <p><b>근거</b> · 같은 경쟁 구도 질문 {s.nearQuestions}개에서는 AI {s.surfaces}곳 모두 {withJosa(s.name, '을', '를')} 언급했어요.{s.otherQuestions > 0 && ` 다른 질문 ${s.otherQuestions}개는 따로 보여 드려요.`}</p>
       )}
+      {s.ledger && (
+        <p className="ledger-line">
+          <b>판정 기록</b> · AI가 브랜드를 언급한 {s.ledger.cells}칸 중 {withJosa(s.name, '이', '가')} 가장 자주 언급된 칸 <b>{s.ledger.ours}칸</b>
+          {s.ledger.leader && <>, 가장 많이 가져간 브랜드 {s.ledger.leader.name} <b>{s.ledger.leader.cells}칸</b></>}
+          {s.ledger.lockout && <><br /><span className="muted">“<a href={`/q/${encodeURIComponent(s.ledger.lockout.slug)}?b=${encodeURIComponent(s.slug)}`}>{s.ledger.lockout.text}</a>”에서는 {withJosa(s.ledger.lockout.rival, '이', '가')} AI {s.ledger.lockout.of}곳 모두에서 언급됐어요.</span></>}
+        </p>
+      )}
       {s.taker && <p><b>빠진 칸에서 가장 자주 언급된 브랜드</b> · {s.taker.name} <span className="muted">(공백 {s.taker.of}칸 중 {s.taker.cells}칸)</span></p>}
       {s.firstCheck && <p className="muted">먼저 확인할 것: {s.firstCheck.title}</p>}
       <a className="more" href={href}>전체 리포트 보기 →</a>
@@ -47,10 +54,11 @@ export default async function Home() {
   return (
     <>
       <section className="hero">
-        <h1>AI가 우리 브랜드를 추천하나요?</h1>
+        <p className="moment">월요일 오전 9시, 주간 회의 30분 전</p>
+        <h1>지난주 AI 6곳은 우리 브랜드를 어떻게 판정했을까요?</h1>
         <p className="lead">
-          손님이 검색 대신 <b>AI에게 묻는</b> 시대예요. 우리 브랜드가 AI 6곳의 <b>어떤 질문에서 빠지고, 그 칸에서 어떤 브랜드가 언급되는지</b>{' '}
-          <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a> 측정 데이터로 바로 보여 드려요.
+          <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a>이 일요일마다 갱신하는 AI 6곳의 실제 답변 기록에서,
+          프랜차이즈·병원 마케터가 회의에 들고 갈 <b>판정 기록 한 장</b>을 만들어 드려요. 질문마다 AI가 가장 자주 언급한 브랜드, 우리가 빠진 칸, 회의 전에 바로 해 볼 일까지요.
         </p>
         <form action="/search" method="get" className="search">
           <input name="q" placeholder="브랜드 이름 또는 웹사이트 주소 (예: 유디치과, udh.co.kr)" required minLength={2} maxLength={100} aria-label="브랜드 이름 또는 웹사이트 주소" />
@@ -61,10 +69,10 @@ export default async function Home() {
           {SAMPLES.map((n) => <a key={n} className="pill" href={`/b/${encodeURIComponent(n)}`}>{n} →</a>)}
         </p>
         <ol className="steps">
-          <li><b>진단</b> AI 6곳 언급</li>
-          <li><b>공백</b> 빠진 질문 × AI 칸과 그 칸의 브랜드</li>
+          <li><b>판정 기록</b> 질문 × AI 칸마다 가장 자주 언급된 브랜드</li>
+          <li><b>이번 주 발견</b> 경쟁사 독점 질문·갈린 질문·인용 쏠림</li>
           <li><b>바로 해 볼 것</b> 출처 검색·FAQ 틀·robots 줄 복사</li>
-          <li><b>☆ 저장</b> 매주 지난주 대비 변화</li>
+          <li><b>☆ 저장</b> 다음 월요일에 지난주 대비 변화</li>
         </ol>
       </section>
 
@@ -79,18 +87,21 @@ export default async function Home() {
       )}
 
       <section>
-        <h2>누구를 위한 도구인가요</h2>
+        <h2>누가, 언제 여나요</h2>
         <p>
-          손님이 “근처 치과 추천해 줘”, “치킨 프랜차이즈 어디가 좋아?”를 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭에 묻기 시작했어요.
-          그런데 <b>작은 브랜드의 사장님·마케터</b>는 AI가 우리를 말해 주는지, 어떤 질문에서 빠지는지 한눈에 확인할 방법이 마땅치 않아요.
-          AI 6곳에 질문을 수십 번씩 던져 볼 수도 없고요. 브랜드 AI 레이더는 GenRank.com이 매주 측정한 실제 답변으로 그 빈칸을 보여 드려요.
+          <b>프랜차이즈 본사·네트워크 병원의 마케팅 담당자</b>가 <b>월요일 주간 회의 전</b>에 열어요. 회의에서는 “지난주 AI 검색에서 우리는 어땠어?”라는 질문이 나오는데,
+          ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭에 “치킨 프랜차이즈 순위 알려줘” 같은 질문을 직접 수십 번씩 던져 볼 수는 없어요.
+          GenRank.com은 이 질문들을 매주 AI 6곳에 던져 기록하고, 브랜드 AI 레이더는 그 기록을 <b>우리 브랜드 기준의 판정 기록</b>으로 다시 엮어요:
+          어느 질문에서 어느 AI가 누구를 가장 자주 언급했는지, 경쟁사 한 곳이 AI 전부를 가져간 질문은 어디인지, 우리가 빠진 AI는 어떤 출처를 인용하는지.
         </p>
+        <p className="muted">회의가 끝나면 ☆로 저장해 두세요. 다음 월요일에 다시 열면 지난주 대비 언급·공백 변화를 먼저 보여 드려요(이 브라우저에만 저장, 알림 없음).</p>
       </section>
 
       <section>
         <h2>GenRank.com 순위와 무엇이 다른가요</h2>
         <ul className="diff">
-          <li><b>순위표 → 브랜드 한 곳의 빈칸</b>: 업종 순위 대신, 우리 브랜드가 <b>어느 질문 × 어느 AI 칸</b>에서 빠졌는지를 펼쳐 보여 줘요.</li>
+          <li><b>순위표 → 판정 기록</b>: 업종 순위 대신, 질문 × AI 칸마다 <b>그 AI가 가장 자주 언급한 브랜드</b>를 적고 만장일치인지 갈렸는지 표시해요. 질문마다 개별 페이지(AI별 상위 5곳)가 있어요.</li>
+          <li><b>숫자 → 자동 발견</b>: 경쟁사 한 곳이 AI 전부에서 언급된 질문, AI 의견이 가장 갈린 질문, AI마다 다른 출처 인용(같은 질문에 어떤 AI는 포털을, 어떤 AI는 전혀 다른 곳을 인용)을 분모와 함께 뽑아요.</li>
           <li><b>빈칸 → 그 칸의 다른 브랜드</b>: 빠진 칸마다 <b>같은 질문에서 AI가 언급한 브랜드</b>를 붙이고, 가장 자주 나온 브랜드를 ‘이번 주 발견’으로 뽑아요.</li>
           <li><b>확인할 곳 → 바로 해 볼 것</b>: 공백이 많은 AI가 이 업종 답변에서 <b>인용한 출처</b>와 사이트의 AI 봇 설정을 묶고, 출처 검색 링크·FAQ 틀·robots.txt 허용 줄을 버튼 하나로 이어 줘요.</li>
           <li><b>부풀리지 않기</b>: 업종에 섞인 다른 세부 분야 질문(예: 치킨 브랜드에 피자 질문)은 공백 수에서 따로 빼요. AI 추천은 품질·판매 순위가 아니에요.</li>

@@ -48,7 +48,14 @@ export default async function Report({ params, searchParams }) {
     const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
-  const { entity, category, diag, gaps, checklist, categories, found } = r;
+  const { entity, category, diag, gaps, checklist, categories, found, ledger, lean } = r;
+  const computed = r.computedAt ? new Date(r.computedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' }) : null;
+  const qHref = (slug) => `/q/${encodeURIComponent(slug)}?b=${encodeURIComponent(entity.slug)}`;
+  // 바로 해 볼 것: 버튼이 있는 점검 항목에서 앞의 3개
+  //   복사 버튼(FAQ 틀·robots 줄) 하나를 먼저 넣어 종류가 겹치지 않게 한다
+  const withActs = checklist.filter((it) => it.actions?.length && it.todo);
+  const copyFirst = withActs.find((it) => it.actions.some((a) => a.type === 'copy'));
+  const quick = [...(copyFirst ? [copyFirst] : []), ...withActs.filter((it) => it !== copyFirst)].slice(0, 3);
 
   return (
     <article>
@@ -59,6 +66,7 @@ export default async function Report({ params, searchParams }) {
           기준 주 {r.weekStart ?? '—'} (매주 일요일 갱신) ·{' '}
           <a href={genrankUrl.entity(entity.slug)} target="_blank" rel="noopener">GenRank.com에서 {entity.name} 보기 ↗</a>
         </p>
+        {computed && <p className="muted small">이 화면은 {computed}에 GenRank.com 데이터로 계산했어요 · 6시간마다 다시 계산해요.</p>}
         {categoryTabs(categories).length > 1 && (
           <nav className="tabs" aria-label="업종 선택">
             {categoryTabs(categories).map((c) => (
@@ -73,7 +81,7 @@ export default async function Report({ params, searchParams }) {
         <p className="note">이 브랜드는 아직 측정된 업종이 없어요.</p>
       ) : (
         <>
-          {found && (found.takers.length > 0 || found.split || found.strong) && (
+          {found && (found.takers.length > 0 || found.split || found.strong || ledger?.lockout || ledger?.split || lean) && (
             <section className="found">
               <h2>이번 주 발견 <span className="muted">— 데이터에서 자동으로 뽑은 사실</span></h2>
               <ol>
@@ -93,13 +101,91 @@ export default async function Report({ params, searchParams }) {
                     <br /><small className="muted">같은 업종 질문인데도 AI마다 {withJosa(entity.name, '을', '를')} 언급하는 정도가 달라요. 아래 ① 표에서 6곳을 모두 볼 수 있어요.</small>
                   </li>
                 )}
+                {ledger?.lockout && (
+                  <li>
+                    <b>경쟁사 한 곳이 AI 전부에서 언급된 질문</b>: “<a href={qHref(ledger.lockout.slug)}>{ledger.lockout.text}</a>”에서는 {ledger.lockout.rival.slug ? <a href={`/b/${encodeURIComponent(ledger.lockout.rival.slug)}?c=${encodeURIComponent(category.key)}`}>{ledger.lockout.rival.name}</a> : ledger.lockout.rival.name}{withJosa(ledger.lockout.rival.name, '이', '가').slice(-1)} AI {ledger.lockout.of}곳 모두에서 언급됐는데, {withJosa(entity.name, '은', '는')} {ledger.lockout.of}곳 중 {ledger.lockout.missing}곳에서 빠졌어요.
+                    <br /><small className="muted">같은 경쟁 구도로 분류된 질문이에요. 최근 4주 기준이고, 순위·품질 평가가 아니에요.</small>
+                  </li>
+                )}
+                {ledger?.split && (
+                  <li>
+                    <b>AI 의견이 가장 갈린 질문</b>: “<a href={qHref(ledger.split.slug)}>{ledger.split.text}</a>”에서는 AI {ledger.split.decided}곳이 가장 자주 언급한 브랜드가 <b>{ledger.split.distinct}곳</b>으로 나뉘었어요.
+                    <br /><small className="muted">정답이 정해지지 않은 질문이라, AI마다 다르게 답하는 자리예요.</small>
+                  </li>
+                )}
+                {lean && (
+                  <li>
+                    <b>AI마다 다른 곳을 인용해요</b>: 같은 주 {category.name_ko} 질문에 답하면서 {withJosa(lean.hi.label, '은', '는')} 답변 {lean.hi.answers}개 중 <b>{lean.hi.n}개</b>에서 {lean.label} 출처{lean.domain && <>(예: {lean.domain})</>}를 인용했고, {withJosa(lean.lo.label, '은', '는')} {lean.lo.answers}개 중 <b>{lean.lo.n}개</b>였어요.
+                    <br /><small className="muted">어느 AI에서 빠졌느냐에 따라 확인할 곳이 달라요. 인용과 언급의 인과는 확인되지 않았어요. 기준 주 {lean.week ?? '—'}.</small>
+                  </li>
+                )}
                 {found.strong && (
                   <li>
-                    <b>가장 강한 질문</b>: “<a href={genrankUrl.question(found.strong.slug)} target="_blank" rel="noopener">{found.strong.text}</a>”에서는 AI {found.strong.of}곳 중 {found.strong.seen}곳이 {withJosa(entity.name, '을', '를')} 언급했어요.
+                    <b>가장 강한 질문</b>: “<a href={qHref(found.strong.slug)}>{found.strong.text}</a>”에서는 AI {found.strong.of}곳 중 {found.strong.seen}곳이 {withJosa(entity.name, '을', '를')} 언급했어요.
                   </li>
                 )}
               </ol>
               <p className="muted">기준 주 {r.weekStart ?? '—'} · 최근 4주 · 출처: <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener">GenRank.com {category.name_ko}</a></p>
+            </section>
+          )}
+
+          {quick.length > 0 && (
+            <section className="quick-acts">
+              <h2>바로 해 볼 것 {quick.length}가지 <span className="muted">— 월요일 회의 전에 5분이면 돼요</span></h2>
+              <ol>
+                {quick.map((it, i) => (
+                  <li key={i}>
+                    <b>{it.todo}</b>
+                    <div className="acts">
+                      {it.actions.map((a, j) => a.type === 'link'
+                        ? <a key={j} className="act" href={a.href} target="_blank" rel="noopener">{a.label} ↗</a>
+                        : <CopyButton key={j} text={a.text} label={a.label} note={a.note} />)}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">버튼은 복사·검색 링크만 만들어요. 사이트를 대신 바꾸지 않아요. 이유와 근거는 아래 ③ 점검에 있어요.</p>
+            </section>
+          )}
+
+          {ledger && ledger.summary.cells > 0 && (
+            <section className="ledger-sec">
+              <h2>AI 6곳의 판정 기록 <span className="muted">— 질문마다 각 AI가 가장 자주 언급한 브랜드</span></h2>
+              <p>
+                최근 4주, 같은 경쟁 구도 질문 {ledger.summary.questions}개에서 AI가 브랜드를 언급한 <b>{ledger.summary.cells}칸</b> 중{' '}
+                {withJosa(entity.name, '이', '가')} 가장 자주 언급된 칸은 <b className={ledger.summary.ours ? '' : 'gapnum'}>{ledger.summary.ours}칸</b>이에요.
+                {ledger.summary.leaders.filter((l) => l.id !== entity.id).length > 0 && (
+                  <> 가장 많은 칸을 가져간 브랜드는 {ledger.summary.leaders.filter((l) => l.id !== entity.id).slice(0, 2).map((l) => `${l.name}(${l.cells}칸)`).join(', ')}예요.</>
+                )}
+                {ledger.summary.unanimous > 0 && <> AI 6곳이 같은 브랜드를 꼽은 만장일치 질문은 {ledger.summary.unanimous}개예요.</>}
+              </p>
+              <p className="swipe">← 표를 옆으로 밀면 AI 6곳을 모두 볼 수 있어요 →</p>
+              <div className="scroll">
+                <table className="grid ledger">
+                  <thead>
+                    <tr><th>질문</th>{diag.surfaces.map((s) => <th key={s.id}>{s.label}</th>)}<th>판정</th></tr>
+                  </thead>
+                  <tbody>
+                    {ledger.rows.map((q, i) => (
+                      <Fragment key={q.slug}>
+                        {!q.near && (i === 0 || ledger.rows[i - 1].near) && (
+                          <tr className="divider"><td colSpan={diag.surfaces.length + 2}>같은 경쟁 구도가 아닐 수 있는 질문</td></tr>
+                        )}
+                        <tr className={q.near ? undefined : 'other'}>
+                          <th scope="row"><a href={qHref(q.slug)}>{q.text}</a></th>
+                          {q.cells.map((c) => (
+                            <td key={c.surface} className={`cell ${c.ours ? 'ours' : c.top ? (c.mentioned ? 'also' : 'other-top') : 'none'}`}>
+                              {c.top ? <>{c.top.name}<small> {c.top.mentions}/{c.top.trials}</small>{!c.ours && c.mentioned && <small className="also-tag"> · {entity.name}도 언급</small>}</> : <span className="muted">언급 없음</span>}
+                            </td>
+                          ))}
+                          <td className="verdict">{q.unanimous ? <b>만장일치</b> : q.decided ? <>갈림<br /><b>{q.distinct}곳</b></> : '—'}</td>
+                        </tr>
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="muted">칸마다 그 AI가 최근 4주 동안 가장 자주 언급한 브랜드(언급 횟수/질문 횟수)예요. 초록 칸은 {entity.name}, 노란 칸은 {entity.name}도 함께 언급된 칸이에요. 질문을 누르면 AI별 상위 5곳을 볼 수 있어요. 순위·품질 평가가 아니에요.</p>
             </section>
           )}
 
@@ -162,8 +248,9 @@ export default async function Report({ params, searchParams }) {
                     )}
                     <tr className={q.near ? undefined : 'other'}>
                       <th scope="row">
-                        <a href={genrankUrl.question(q.slug)} target="_blank" rel="noopener">{q.text}</a>
+                        <a href={qHref(q.slug)}>{q.text}</a>
                         {q.intent && <span className="chip">{INTENT[q.intent] ?? q.intent}</span>}
+                        <a className="gr" href={genrankUrl.question(q.slug)} target="_blank" rel="noopener" aria-label="GenRank.com 원문 답변">↗</a>
                       </th>
                       {q.cells.map((c) => (
                         <td key={c.surface} className={`cell ${c.status}`}>
@@ -178,7 +265,7 @@ export default async function Report({ params, searchParams }) {
                 </tbody>
               </table>
             </div>
-            <p className="muted">● 언급(언급 횟수/질문 횟수, 언급됐을 때 답변 속 평균 위치) · ○ 4주 동안 한 번도 언급되지 않음. 질문을 누르면 GenRank.com 원문 답변으로 이동해요.</p>
+            <p className="muted">● 언급(언급 횟수/질문 횟수, 언급됐을 때 답변 속 평균 위치) · ○ 4주 동안 한 번도 언급되지 않음. 질문을 누르면 AI별 판정을, ↗를 누르면 GenRank.com 원문 답변을 볼 수 있어요.</p>
           </section>
 
           <section>
