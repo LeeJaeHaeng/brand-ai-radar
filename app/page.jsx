@@ -72,6 +72,7 @@ export default async function Home() {
           예시 바로 보기:{' '}
           {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} →</a>)}
         </p>
+        <p className="flow"><b>바로 쓰기</b> 브랜드 검색 → 안건마다 채택·보류 → 회의 안건 복사 <span aria-hidden="true">·</span> <b>다음 주 다시 열기</b> 같은 주소(또는 아래 ‘지난 회의 안건’)를 열면 채택한 안건의 숫자 변화부터 보여요</p>
         <ol className="steps">
           <li><b>판정 기록</b> 질문 × AI 칸마다 가장 자주 언급된 브랜드</li>
           <li><b>× 우리 사이트</b> robots·사이트맵·구조화 데이터를 직접 읽어 AI별로 나란히</li>
