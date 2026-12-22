@@ -116,7 +116,7 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 ## 화면
 
-**첫 화면** — 설명 1문장 → 검색 → 회의 안건 바로 열기 → 이번 주 사실 카드(혼자 다른 AI 5:1) → 실제 데이터 카드
+**첫 화면** — 설명 1문장 → 검색 → 회의 안건 바로 열기 → 최근 4주 사실 카드(혼자 다른 AI 5:1) → 실제 데이터 카드
 
 <img src="docs/desktop-home.png" width="720">
 
@@ -152,9 +152,9 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 <img src="docs/question.png" width="720">
 
-**모바일 흐름(390px)** — 첫 화면 → 이번 주 사실(혼자 다른 AI) → 업종 판정 지도 → 예시 카드 → 이번 주 발견 → 회의 안건(채택·보류 버튼이 글 아래로) → 판정 기록 표(질문 칸 고정, 옆으로 밀기) → 사이트 교차표
+**모바일 흐름(390px)** — 첫 화면 → 최근 4주 사실(혼자 다른 AI) → 업종 판정 지도 → 예시 카드 → 이번 주 발견 → 회의 안건(채택·보류 버튼이 글 아래로) → 판정 기록 표(질문 칸 고정, 옆으로 밀기) → 사이트 교차표
 
-| ① 첫 화면 | ② 이번 주 사실 | ③ 업종 판정 지도 | ④ 예시 카드 | ⑤ 이번 주 발견 | ⑥ 회의 안건 | ⑦ 판정 기록 | ⑧ 사이트 교차표 |
+| ① 첫 화면 | ② 최근 4주 사실 | ③ 업종 판정 지도 | ④ 예시 카드 | ⑤ 이번 주 발견 | ⑥ 회의 안건 | ⑦ 판정 기록 | ⑧ 사이트 교차표 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <img src="docs/mobile-home.png" width="110"> | <img src="docs/mobile-facts.png" width="110"> | <img src="docs/mobile-category.png" width="110"> | <img src="docs/mobile-samples.png" width="110"> | <img src="docs/mobile-report.png" width="110"> | <img src="docs/mobile-agenda.png" width="110"> | <img src="docs/mobile-ledger.png" width="110"> | <img src="docs/mobile-cross.png" width="110"> |
 

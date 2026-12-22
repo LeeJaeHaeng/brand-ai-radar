@@ -83,7 +83,7 @@ export default async function Home() {
 
       {fx.length > 0 && (
         <section className="facts">
-          <h2>이번 주 AI 6곳에서 나온 사실 <span className="muted">— 같은 질문, 다섯 곳과 다른 답을 한 AI</span></h2>
+          <h2>최근 4주 기록에서 나온 사실 <span className="muted">— 같은 질문, 다섯 곳과 다른 답을 한 AI</span></h2>
           <div className="fact-cards">
             {fx.map(({ category, board }) => {
               const l = board.dissent.loners[0];
