@@ -11,6 +11,7 @@ export const revalidate = 21600; // 6시간마다 예시 진단을 실제 데이
 const SAMPLES = ['교촌치킨', '유디치과'];
 // GenRank.com 에 공식 사이트가 등록되지 않은 예시만: 사이트 교차표를 바로 볼 수 있게 주소를 붙인다
 const SAMPLE_SITE = { 교촌치킨: 'kyochon.com' };
+const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const sampleHref = (slug) => `/b/${encodeURIComponent(slug)}${SAMPLE_SITE[slug] ? `?site=${SAMPLE_SITE[slug]}` : ''}`;
 
 // 첫 화면 '혼자 다른 AI' 발견: 예시 업종 2곳(업종 1장당 호출 2건, 리포트와 같은 응답이라 캐시 공유)
@@ -34,7 +35,7 @@ function playQuestions(fx) {
 }
 
 async function samples() {
-  const rs = await Promise.allSettled(SAMPLES.map((s) => loadSummary(s)));
+  const rs = await Promise.allSettled(SAMPLES.map((s) => loadSummary(s, undefined, SAMPLE_SITE[s])));
   return rs.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 }
 
@@ -76,14 +77,20 @@ function SampleCard({ s }) {
 export default async function Home() {
   const [list, fx] = await Promise.all([samples(), facts()]);
   const computedAt = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' });
+  const crossFacts = list.filter((s) => s.siteFact);
   return (
     <>
       <section className="hero">
         <p className="moment">월요일 오전 9시, 주간 회의 30분 전</p>
-        <h1>지난주 AI 6곳은 우리 브랜드를 어떻게 판정했을까요?</h1>
+        <h1>AI 6곳의 판정을 매주 기록하고, 회의 안건으로 채택·보류해요</h1>
         <p className="lead">
-          <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a>의 AI 6곳 실제 답변 기록으로 <b>월요일 AI 검색 회의 안건</b>을 만들어요. 브랜드를 넣고, 안건마다 채택·보류만 누르면 돼요.
+          질문마다 AI 6곳이 가장 자주 언급한 브랜드를 <b>판정 기록</b>에 적고(<a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a> 매주 측정), 우리 <b>공식 사이트의 공개 신호</b>와 나란히 놓아요. 발견마다 채택·보류를 남기면 다음 주에는 그 숫자가 어떻게 바뀌었는지부터 보여 드려요.
         </p>
+        <ol className="steps three">
+          <li><b>판정 기록</b> — 질문 × AI 6곳, 칸마다 가장 자주 언급된 브랜드(최근 4주)</li>
+          <li><b>회의 안건</b> — 발견마다 채택·보류·담당, Markdown으로 복사</li>
+          <li><b>다음 주 비교</b> — 채택한 안건의 숫자 변화(예: 0/3 → 1/3)</li>
+        </ol>
         <form action="/search" method="get" className="search">
           <input name="q" placeholder="브랜드 이름 또는 웹사이트 주소 (예: 유디치과, udh.co.kr)" required minLength={2} maxLength={100} aria-label="브랜드 이름 또는 웹사이트 주소" />
           <button type="submit">회의 안건 만들기</button>
@@ -94,21 +101,9 @@ export default async function Home() {
         </p>
       </section>
 
-      {fx.length > 0 && (
-        <section className="play">
-          <h2>먼저 맞혀 보기 <span className="muted">— 답을 보기 전에 AI 6곳의 선택을 골라 보세요 · 30초</span></h2>
-          <ul className="play-list">
-            {playQuestions(fx).map((q) => (
-              <li key={q.slug}><a href={`/g/${encodeURIComponent(q.slug)}`}><span className="muted small">{q.category}</span><br />“{q.text}”<span className="go">맞혀 보기 →</span></a></li>
-            ))}
-          </ul>
-          <p className="muted small">예상과 다른 칸이 그대로 회의 안건 후보가 돼요. 회의 전에 팀원이 각자 골라 보고 공개하면 좋아요.</p>
-        </section>
-      )}
-
-      {fx.length > 0 && (
+      {(fx.length > 0 || crossFacts.length > 0) && (
         <section className="facts">
-          <h2>최근 4주 기록에서 나온 사실 <span className="muted">— 같은 질문, 다섯 곳과 다른 답을 한 AI</span></h2>
+          <h2>최근 4주 기록에서 나온 사실 <span className="muted">— 다섯 곳과 다른 답을 한 AI · 판정 기록 × 공식 사이트</span></h2>
           <div className="fact-cards">
             {fx.map(({ category, board }) => {
               const l = board.dissent.loners[0];
@@ -130,6 +125,22 @@ export default async function Home() {
                 </article>
               );
             })}
+            {crossFacts.length > 0 && (
+              <article className="fact wide" id="cross-fact">
+                <p className="muted small">GenRank 판정 기록 × 브랜드 공식 사이트 공개 신호 · 기준 주 {crossFacts[0].week ?? '—'} · 사이트는 서버가 {kst(crossFacts[0].siteFact.checkedAt)}에 직접 읽음</p>
+                {crossFacts.map((s) => {
+                  const f = s.siteFact;
+                  const missing = f.signals.filter((x) => !x.ok).map((x) => x.label);
+                  return (
+                    <p key={s.slug} className="fact-line">
+                      <a href={`${sampleHref(s.slug)}#site`}><b>{s.name}</b></a> — AI {s.surfaces}곳 중 <b>{s.seenOn}곳</b>이 언급(최근 4주) · 공식 사이트 <code>{f.host}</code> 공개 신호 <b>{f.found}/4</b>
+                      {missing.length > 0 && <span className="odd"> (안 보임: {missing.join('·')})</span>} · 답을 만들 때 페이지를 읽는 봇이 막힌 AI <b>{f.blocked.length}/{f.ais}</b>
+                    </p>
+                  );
+                })}
+                <p className="small muted">공개 신호 4개 = robots.txt · 사이트맵 · 구조화 데이터(JSON-LD) · llms.txt. 사이트 설정과 AI 언급 사이의 인과는 확인되지 않았어요 — 회의에서 확인할 곳을 고르는 용도예요.</p>
+              </article>
+            )}
           </div>
           <p className="muted small">출처: GenRank.com 질문별 답변 기록. AI마다 최근 4주 가장 자주 언급한 브랜드를 비교했고, 다수와 다르다는 것은 틀렸다는 뜻이 아니에요. 순위·품질 평가가 아니에요.</p>
         </section>
@@ -143,6 +154,18 @@ export default async function Home() {
           <h2>실제 데이터로 본 진단 예시</h2>
           <p className="muted">GenRank.com 데이터로 {computedAt} 계산한 결과예요(6시간마다 다시 계산). 계산에 실패한 브랜드는 예전 값을 보여 주지 않고 카드를 빼요.</p>
           <div className="samples">{list.map((s) => <SampleCard key={s.slug} s={s} />)}</div>
+        </section>
+      )}
+
+      {fx.length > 0 && (
+        <section className="play">
+          <h2>먼저 맞혀 보기 <span className="muted">— 판정 기록을 열기 전에 AI 6곳의 선택을 골라 보세요 · 30초</span></h2>
+          <ul className="play-list">
+            {playQuestions(fx).map((q) => (
+              <li key={q.slug}><a href={`/g/${encodeURIComponent(q.slug)}`}><span className="muted small">{q.category}</span><br />“{q.text}”<span className="go">맞혀 보기 →</span></a></li>
+            ))}
+          </ul>
+          <p className="muted small">판정 기록을 여는 입구예요. 예상과 다른 칸이 그대로 회의 안건 후보가 돼요.</p>
         </section>
       )}
 

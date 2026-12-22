@@ -199,3 +199,9 @@ tr.g-hit td.g-mark { color:var(--good); font-weight:700; } tr.g-miss td.g-mark {
   .guess-rows li { grid-template-columns:1fr; gap:6px; } .guess-rows .ai { padding-top:0; }
   .reveal { width:100%; } .play-list { grid-template-columns:1fr; }
 }
+
+/* 첫 화면: 판정 기록 → 회의 안건 → 다음 주 비교 3단계, 판정 × 공식 사이트 사실 카드(폭 전체) */
+.steps.three { grid-template-columns:repeat(3,1fr); }
+.fact.wide { grid-column:1 / -1; }
+.fact-line { margin:6px 0; font-size:15px; } .fact-line .odd { color:var(--gap); }
+@media (max-width:640px) { .steps.three { grid-template-columns:1fr; } .fact-line { font-size:14px; } }

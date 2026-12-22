@@ -4,11 +4,11 @@ const SITE_URL = process.env.SITE_URL || 'http://localhost:3000';
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: '브랜드 AI 레이더 — 월요일 AI 검색 회의 안건', template: '%s · 브랜드 AI 레이더' },
+  title: { default: '브랜드 AI 레이더 — AI 6곳 판정 기록과 월요일 회의 안건', template: '%s · 브랜드 AI 레이더' },
   openGraph: { siteName: '브랜드 AI 레이더', locale: 'ko_KR', type: 'website' },
   twitter: { card: 'summary_large_image' },
   description:
-    '프랜차이즈·병원 마케터가 월요일 주간 회의 전에 여는 AI 검색 회의 안건. ChatGPT·네이버 AI 브리핑·Claude·Gemini 등 AI 6곳이 질문마다 어떤 브랜드를 가장 자주 언급했는지, 우리가 빠진 칸과 바로 해 볼 일을 보여 줍니다. 데이터 출처: GenRank.com',
+    'AI 6곳의 판정을 매주 기록하고 회의 안건으로 채택·보류하는 판정 기록. ChatGPT·네이버 AI 브리핑·Claude·Gemini 등 AI 6곳이 질문마다 가장 자주 언급한 브랜드를 브랜드 공식 사이트의 공개 신호와 나란히 놓고, 다음 주에 채택한 안건의 숫자 변화를 보여 줍니다. 데이터 출처: GenRank.com',
 };
 
 export default function RootLayout({ children }) {
