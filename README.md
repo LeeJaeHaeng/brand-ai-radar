@@ -5,7 +5,7 @@ AI 서비스 6곳(ChatGPT · 네이버 AI 브리핑 · Claude · Gemini · 구�
 **브랜드 공식 사이트를 서버가 직접 읽은 공개 신호**(robots.txt·사이트맵·구조화 데이터·llms.txt)를 AI별로 나란히 놓고, 발견마다 **채택·보류**를 고르면
 회의록 Markdown으로 복사·내려받을 수 있습니다. 다음 주에 다시 열면 지난번 채택한 안건의 숫자가 어떻게 바뀌었는지부터 보여 줍니다.
 
-**이번 주 데이터에서 나온 사실(기준 주 2026-12-20):** "치킨 프랜차이즈 순위 알려줘"에 AI 6곳 중 5곳은 BBQ를 가장 자주 언급했는데 **Gemini만 bhc**를 꼽았습니다. 같은 업종 질문이라도 어느 AI에서 확인하느냐에 따라 "업계 1위"가 달라집니다 → [외식 프랜차이즈 업종 판정 지도](https://brand-ai-radar.vercel.app/c/services-restaurant-brands) · [혼자 다른 AI 계산 방법](#놀라운-사실-혼자-다른-ai-dissent)
+**이번 주 데이터에서 나온 사실(기준 주 2026-12-20):** "치킨 프랜차이즈 순위 알려줘"에 AI 6곳 중 5곳은 BBQ를 가장 자주 언급했는데 **Gemini만 bhc**를 꼽았습니다(외식 질문 8개 중 다수를 정할 수 있었던 6개 기준 · 출처 GenRank.com 최근 4주 · 다수와 다르다는 것은 틀렸다는 뜻이 아니며 순위·품질 평가가 아님). 같은 업종 질문이라도 어느 AI에서 확인하느냐에 따라 "업계 1위"가 달라집니다 → [외식 프랜차이즈 업종 판정 지도](https://brand-ai-radar.vercel.app/c/services-restaurant-brands) · [혼자 다른 AI 계산 방법](#놀라운-사실-혼자-다른-ai-dissent)
 
 > 데이터 출처: [GenRank.com](https://www.genrank.com) — AI 서비스의 브랜드 추천을 매주 측정한 한국어 지수(API v2).
 > AI 추천 순위·언급은 품질이나 판매 순위가 아닙니다. 협찬·광고 없음.
@@ -152,11 +152,11 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 <img src="docs/question.png" width="720">
 
-**모바일 흐름(390px)** — 첫 화면 → 예시 카드 → 이번 주 발견 → 회의 안건(채택·보류 버튼이 글 아래로) → 판정 기록 표(질문 칸 고정, 옆으로 밀기) → 사이트 교차표
+**모바일 흐름(390px)** — 첫 화면 → 이번 주 사실(혼자 다른 AI) → 업종 판정 지도 → 예시 카드 → 이번 주 발견 → 회의 안건(채택·보류 버튼이 글 아래로) → 판정 기록 표(질문 칸 고정, 옆으로 밀기) → 사이트 교차표
 
-| ① 첫 화면 | ② 예시 카드 | ③ 이번 주 발견 | ④ 회의 안건 | ⑤ 판정 기록 | ⑥ 사이트 교차표 |
-| --- | --- | --- | --- | --- | --- |
-| <img src="docs/mobile-home.png" width="130"> | <img src="docs/mobile-samples.png" width="130"> | <img src="docs/mobile-report.png" width="130"> | <img src="docs/mobile-agenda.png" width="130"> | <img src="docs/mobile-ledger.png" width="130"> | <img src="docs/mobile-cross.png" width="130"> |
+| ① 첫 화면 | ② 이번 주 사실 | ③ 업종 판정 지도 | ④ 예시 카드 | ⑤ 이번 주 발견 | ⑥ 회의 안건 | ⑦ 판정 기록 | ⑧ 사이트 교차표 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="docs/mobile-home.png" width="110"> | <img src="docs/mobile-facts.png" width="110"> | <img src="docs/mobile-category.png" width="110"> | <img src="docs/mobile-samples.png" width="110"> | <img src="docs/mobile-report.png" width="110"> | <img src="docs/mobile-agenda.png" width="110"> | <img src="docs/mobile-ledger.png" width="110"> | <img src="docs/mobile-cross.png" width="110"> |
 
 **공유 그림** — 질문 주소(`/q/…`)마다 만드는 og:image
 
