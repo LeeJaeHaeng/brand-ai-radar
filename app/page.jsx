@@ -2,6 +2,7 @@ import { loadSummary } from '../lib/summary.js';
 import { genrankUrl } from '../lib/genrank.js';
 import { withJosa } from '../lib/analyze.js';
 import { WatchList } from './watch.jsx';
+import { AgendaShelf } from './agenda.jsx';
 
 export const revalidate = 21600; // 6시간마다 예시 진단을 실제 데이터로 다시 만든다
 
@@ -79,6 +80,7 @@ export default async function Home() {
         </ol>
       </section>
 
+      <AgendaShelf />
       <WatchList />
 
       {list.length > 0 && (

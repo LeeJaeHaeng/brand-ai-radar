@@ -164,3 +164,7 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
   .signals { grid-template-columns:1fr 1fr; }
   .agenda-out .act { flex:1 1 100%; text-align:center; }
 }
+/* 6차: 느린 응답 안내 · 지난 회의 안건 */
+.slow { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin-bottom:12px; }
+.slow-steps { margin:6px 0; padding-left:20px; color:var(--muted); font-size:14px; }
+.shelf ul { padding-left:18px; } .shelf li { margin:6px 0; }

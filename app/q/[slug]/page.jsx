@@ -28,6 +28,8 @@ export async function generateMetadata({ params }) {
       title: `“${q.question.text}” — AI 6곳의 판정`,
       description: `${lead} 기준 주 ${q.week ?? '—'}, 최근 4주. 출처: GenRank.com`,
       alternates: { canonical: `/q/${encodeURIComponent(q.question.slug)}` },
+      openGraph: { type: 'article', url: `/q/${encodeURIComponent(q.question.slug)}`, title: `“${q.question.text}” — AI 6곳의 판정`, description: lead, locale: 'ko_KR', siteName: '브랜드 AI 레이더' },
+      twitter: { card: 'summary_large_image' },
     };
   } catch {
     return { title: 'AI 6곳의 판정' };
@@ -40,7 +42,10 @@ export default async function Question({ params, searchParams }) {
     q = await load(params);
   } catch (e) {
     if (e?.digest?.startsWith?.('NEXT_')) throw e;
-    const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    const msg = !(e instanceof GenRankError) ? '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+      : e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.'
+      : e.status === 504 ? 'GenRank.com 응답이 12초 안에 오지 않아 멈췄어요. 1~2분 뒤 다시 열어 주세요.'
+      : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
   const b = (await searchParams)?.b;

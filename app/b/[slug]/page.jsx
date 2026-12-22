@@ -37,6 +37,8 @@ export async function generateMetadata({ params, searchParams }) {
         ? `${withJosa(r.entity.name, '은', '는')} AI 6곳 중 ${d.seenOn}곳에서 언급됐고(4주 ${d.total.mentions}/${d.total.trials}회), 질문×AI ${r.gaps.summary.measured}칸 중 ${r.gaps.summary.gaps}칸에서 빠졌어요. 출처: GenRank.com`
         : `${r.entity.name} AI 추천 진단. 출처: GenRank.com`,
       alternates: { canonical: `/b/${encodeURIComponent(r.entity.slug)}` },
+      openGraph: { type: 'article', url: `/b/${encodeURIComponent(r.entity.slug)}`, title: `${r.entity.name} — AI 6곳의 판정 기록과 회의 안건`, locale: 'ko_KR', siteName: '브랜드 AI 레이더' },
+      twitter: { card: 'summary_large_image' },
     };
   } catch {
     return { title: 'AI 추천 진단' };
@@ -48,7 +50,11 @@ export default async function Report({ params, searchParams }) {
   try {
     r = await get(params, searchParams);
   } catch (e) {
-    const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    const msg = !(e instanceof GenRankError) ? '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+      : e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요(한 번 계산한 리포트는 6시간 동안 그대로 열려요).'
+      : e.status === 504 ? 'GenRank.com 응답이 12초 안에 오지 않아 멈췄어요. 1~2분 뒤 다시 열어 주세요. 이미 계산된 다른 브랜드는 바로 열려요.'
+      : e.status === 502 ? 'GenRank.com에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.'
+      : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
   const { entity, category, diag, gaps, checklist, categories, found, ledger, lean, quick, site, cross, agenda } = r;

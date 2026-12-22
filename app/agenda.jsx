@@ -20,7 +20,7 @@ export function Agenda({ slug, brand, week, category, items, metrics, site, ledg
     setUrl(location.origin + location.pathname + location.search);
     const e = readAll()[slug];
     if (e?.week === week) { setDecisions(e.decisions ?? {}); setOwners(e.owners ?? {}); if (e.prev) setPrev(e.prev); }
-    else if (e?.week && e.adopted?.length) setPrev({ week: e.week, adopted: e.adopted });
+    else if (e?.week && e.adopted?.length) setPrev({ week: e.week, adopted: e.adopted, all: e.all ?? null });
     setReady(true);
   }, [slug, week]);
 
@@ -28,10 +28,11 @@ export function Agenda({ slug, brand, week, category, items, metrics, site, ledg
     if (!ready) return;
     const all = readAll();
     const adopted = items.filter((it) => decisions[it.id] === 'adopt').map((it) => ({ id: it.id, kind: it.kind, title: it.title, metric: it.metric, m: metrics[it.metric] ?? null }));
+    const all0 = metrics.all ?? null;
     if (!adopted.length && !Object.keys(decisions).length && !prev) { delete all[slug]; }
-    else all[slug] = { week, decisions, owners, adopted, prev, savedAt: new Date().toISOString() };
+    else all[slug] = { brand, href: location.pathname + location.search, week, decisions, owners, adopted, all: all0, prev, savedAt: new Date().toISOString() };
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* 저장 못 해도 화면은 동작 */ }
-  }, [ready, decisions, owners, prev, slug, week, items, metrics]);
+  }, [ready, decisions, owners, prev, slug, week, items, metrics, brand]);
 
   const md = useMemo(() => agendaMarkdown({ brand, week, category, items, decisions, owners, metrics, site, ledger, url }), [brand, week, category, items, decisions, owners, metrics, site, ledger, url]);
   const set = (id, v) => setDecisions((d) => { const n = { ...d }; if (n[id] === v) delete n[id]; else n[id] = v; return n; });
@@ -52,17 +53,19 @@ export function Agenda({ slug, brand, week, category, items, metrics, site, ledg
   return (
     <section className="agenda" id="agenda">
       <h2>월요일 회의 안건 만들기 <span className="muted">— 발견마다 채택·보류를 고르면 회의록이 돼요</span></h2>
+      {metrics.all && <p className="small">이번 주 기준점: {metrics.all.label} <b>{fmtMetric(metrics.all)}</b> · 안건마다 그 안건에 해당하는 숫자만 붙였어요(다음 주 비교용).</p>}
 
       {prev && (
         <div className="since">
           <b>지난 회의(기준 주 {prev.week})에서 채택한 안건 {prev.adopted.length}개 — 이번 주 숫자</b>
+          {prev.all && metrics.all && <p className="small">{metrics.all.label}: {compareMetric(prev.all, metrics.all).text}</p>}
           <ul>
             {prev.adopted.map((a) => {
               const c = compareMetric(a.m, metrics[a.metric]);
               return (
                 <li key={a.id}>
                   <span className="chip">{a.kind}</span> {a.title}
-                  <br /><small className={c.dir > 0 ? 'up' : c.dir < 0 ? 'down' : 'muted'}>{a.m?.label ?? ''} {c.text}{c.dir > 0 ? ' ▲' : c.dir < 0 ? ' ▼' : ''}</small>
+                  {a.m && <><br /><small className={c.dir > 0 ? 'up' : c.dir < 0 ? 'down' : 'muted'}>{a.m.label} {c.text}{c.dir > 0 ? ' ▲' : c.dir < 0 ? ' ▼' : ''}</small></>}
                 </li>
               );
             })}
@@ -104,6 +107,31 @@ export function Agenda({ slug, brand, week, category, items, metrics, site, ledg
         <pre>{md}</pre>
       </details>
       <p className="muted small">결정과 담당은 이 브라우저에만 저장돼요(서버로 보내지 않아요). 다음 주 일요일 갱신 뒤 다시 열면, 채택한 안건의 숫자가 지난주와 어떻게 달라졌는지 이 자리에 먼저 보여 드려요.</p>
+    </section>
+  );
+}
+
+/** 첫 화면: 이 브라우저에 남은 회의 안건(다시 찾아올 이유) */
+export function AgendaShelf() {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    const all = readAll();
+    setList(Object.entries(all).map(([slug, e]) => ({ slug, ...e })).filter((e) => e.week).sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? '')));
+  }, []);
+  if (!list?.length) return null;
+  return (
+    <section className="shelf">
+      <h2>지난 회의 안건 <span className="muted">— 이 브라우저에 저장된 결정</span></h2>
+      <ul>
+        {list.map((e) => (
+          <li key={e.slug}>
+            <a href={`${e.href ?? `/b/${encodeURIComponent(e.slug)}`}#agenda`}><b>{e.brand ?? e.slug}</b></a>{' '}
+            <span className="muted">기준 주 {e.week} · 채택 {e.adopted?.length ?? 0}개{e.all ? ` · 그때 ${e.all.label} ${fmtMetric(e.all)}` : ''}</span>
+            {' '}<a className="act" href={`${e.href ?? `/b/${encodeURIComponent(e.slug)}`}#agenda`}>이어서 열기 →</a>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">일요일 갱신 뒤 열면 채택한 안건의 숫자가 어떻게 바뀌었는지 먼저 보여 드려요. 서버로 보내지 않아요.</p>
     </section>
   );
 }

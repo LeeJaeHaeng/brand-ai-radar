@@ -11,6 +11,40 @@ AI 서비스 6곳(ChatGPT · 네이버 AI 브리핑 · Claude · Gemini · 구�
 - **써 보기**: https://brand-ai-radar.vercel.app (예: [교촌치킨](https://brand-ai-radar.vercel.app/b/%EA%B5%90%EC%B4%8C%EC%B9%98%ED%82%A8), [유디치과](https://brand-ai-radar.vercel.app/b/%EC%9C%A0%EB%94%94%EC%B9%98%EA%B3%BC), 질문 하나: [햄버거 프랜차이즈 중에 어디가 제일 맛있어?](https://brand-ai-radar.vercel.app/q/restaurant-brands-best-general-3))
 - **시연 영상**: https://www.youtube.com/watch?v=VoLmSfKD9BE
 
+## 실행 (3줄)
+
+```bash
+npm install
+cp .env.example .env.local   # GENRANK_API_KEY=grk_…(필수, 저장소에 넣지 않음) · SITE_URL=https://…
+npm run dev                  # http://localhost:3000 — 판정 규칙 단위 테스트는 npm test (22개)
+```
+
+키 없이 기록해 둔 응답으로 돌리려면 `GENRANK_FIXTURES=<폴더> npm run dev` (아래 "키 없이 화면 개발하기").
+
+## 호출하는 GenRank.com API (v2, 서버에서만 · `lib/genrank.js`)
+
+| GenRank.com API 경로 | 쓰는 곳 | 리포트 1장당 |
+| --- | --- | --- |
+| `GET /api/v2/entities/{slug}/overview` | 브랜드 정보·업종·함께 언급된 브랜드(`co_mentions`)·사이트(`entity.site`) | 1건 |
+| `GET /api/v2/categories/{key}/matrix?pin={id}&limit=15` | ① 진단: AI별 언급률·가중치, 업종 상위 브랜드 | 1건 |
+| `GET /api/v2/categories/{key}/questions?limit=200` | 업종 질문 목록(활성·국가 지수 질문 최대 20개) | 1건 |
+| `GET /api/v2/categories/{key}/citations?limit=20` | AI별 인용 출처·출처 유형·답변 수(인용 쏠림, 교차표) | 1건 |
+| `GET /api/v2/questions/results?slugs=…` | 질문 × AI 최근 4주 기록(`cells_4w`) → 판정 기록·공백·회의 안건 | 1건(질문 최대 20개 묶음) |
+| `GET /api/v2/entities/search?q=…` (주소를 넣으면 `domain=…`) | 첫 화면 검색 | 검색 1번당 1건 |
+| `GET /api/v2/questions/results?slugs={질문}` | 질문 페이지 `/q/[slug]`와 그 공유 그림 | 질문 1개당 1건 |
+
+- **캐시 6시간**(`next: { revalidate: 21600 }`) — 한국 지수는 매주 일요일 갱신이라, 같은 브랜드는 6시간 동안 다시 호출하지 않습니다.
+- **타임아웃 12초**(`AbortSignal.timeout`) — 넘기면 끊고 "GenRank.com 응답이 12초 안에 오지 않았어요, 1~2분 뒤 다시"를 보여 줍니다. 오류별 안내: 429(오늘 한도 소진) · 504(응답 지연) · 502(연결 실패) · 404/410(없는 브랜드·질문 → 404 화면).
+- **GenRank.com 밖 호출**: 브랜드 공식 사이트 4건(`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/`) — 읽기만, 6초 타임아웃, 6시간 캐시(`lib/sitecheck.js`).
+
+## 안정성
+
+- **느린 응답 안내**(`app/slow.jsx`, `app/b/[slug]/loading.jsx`, `app/q/[slug]/loading.jsx`): 첫 계산 동안 ① 무엇을 기다리는지(위 API 경로를 단계별로) ② 기다린 시간(초) ③ 4초·12초가 지나면 안내 문구를 바꿔 "새로고침하지 말고 기다려 주세요" → "평소보다 오래 걸려요, 1~2분 뒤 다시"를 보여 줍니다.
+- **계산 시각 표시**: 리포트 머리에 "이 화면은 ○시 ○분에 계산 · 6시간마다 다시 계산", 사이트 교차표에 "확인 시각"을 적습니다.
+- **실패해도 다른 부분은 열림**: 브랜드 사이트를 읽지 못하면 교차표만 "열리지 않았어요"로 표시하고 나머지 리포트는 그대로 보여 줍니다. 첫 화면 예시 카드는 계산에 실패한 브랜드만 빼고 보여 줍니다.
+- **테스트**: `npm test` — 판정 기록·공백·인용 쏠림·교차표·robots 해석·주소 검증·회의 안건 Markdown 22개.
+- **키 보호**: API 키는 서버 환경변수로만 쓰고 브라우저로 보내지 않습니다. 사용자가 넣는 사이트 주소는 공개 도메인만 받습니다(IP·localhost 거절).
+
 ## 디자인 근거(글 설명)
 
 이미지를 보지 않아도 확인할 수 있게 규칙을 글로 적습니다. 같은 내용이 모든 페이지 하단 "이 화면의 디자인 규칙"에도 있습니다(`app/layout.jsx`).
@@ -123,9 +157,8 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 ## 그 밖의 기능
 
 - **첫 화면 실제 진단 예시**: 업종이 다른 브랜드 2곳(교촌치킨·유디치과)을 이번 주 데이터로 계산해 근거 문장과 함께 보여 줍니다(6시간마다 갱신).
-- **공유 그림**: 리포트마다 브랜드 이름·언급한 AI·4주 언급·공백 칸을 담은 `og:image`를 만듭니다(`app/b/[slug]/opengraph-image.jsx`).
+- **주소별 메타데이터·공유 그림**: `/b/[브랜드]`와 `/q/[질문]` 모두 `generateMetadata`로 주소마다 다른 제목·설명·canonical·`og:title`·`twitter:card`를 만들고, `opengraph-image.jsx`로 주소마다 다른 `og:image`(리포트: 언급한 AI·4주 언급·공백 칸 / 질문: 만장일치·갈림·가장 많은 AI에 오른 브랜드)를 만듭니다.
 - **판정 기록·이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `verdicts()`, `citeLean()`, `questionBoard()`, `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`, 22개).
-- **느린 응답 안내**: 처음 여는 브랜드는 GenRank.com 호출 10~25건이 필요해 몇 초 걸립니다. `loading.jsx`가 무엇을 불러오는지, 얼마나 걸리는지, 6시간 동안은 바로 열린다는 것을 먼저 보여 줍니다. 리포트 머리에는 계산 시각과 6시간 갱신을 적습니다.
 - **관심 브랜드**: `app/watch.jsx` — 서버로 아무것도 보내지 않고 `localStorage`에만 저장합니다.
 - **모바일**: 390px 화면에서 가로 넘침 없음을 확인했고, 공백 표는 질문 칸을 고정한 채 옆으로 밀어 봅니다.
 
@@ -136,19 +169,8 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 - **모바일 먼저 확인**: 390px에서 가로 넘침 없음을 브라우저 자동 측정으로 확인했고(`scrollWidth == clientWidth`), 공백 표만 의도적으로 옆으로 밀어 보게 했어요(질문 칸 `position: sticky`). 4단계 안내는 2열로 접혀요.
 - **말투**: 단정하지 않아요. 인과가 확인되지 않은 건 "확인되지 않았어요"라고 적고, AI 추천을 품질·판매 순위처럼 쓰지 않아요.
 
-## 실행
-
-```bash
-npm install
-cp .env.example .env.local   # GENRANK_API_KEY, SITE_URL 입력
-npm run dev                  # http://localhost:3000
-npm test                     # 판정 규칙 단위 테스트
-```
-
-- API 키는 서버에서만 씁니다(`lib/genrank.js`). 응답은 6시간 캐시하고, 리포트 1장에 약 10~25건을 씁니다.
-- `sitemap.xml`은 하루 한도를 지키려고 업종 1위 브랜드 20개까지만 넣습니다.
-
-### 키 없이 화면 개발하기 (응답 기록/재생)
+## 키 없이 화면 개발하기
+ (응답 기록/재생)
 
 ```bash
 GENRANK_API_KEY=... node scripts/record.mjs <브랜드 slug>          # fixtures/ 에 응답 기록
@@ -171,7 +193,9 @@ app/
   b/[slug]/loading.jsx 처음 계산할 때의 안내(무엇을 불러오는지, 얼마나 걸리는지)
   q/[slug]/page.jsx   질문 하나의 판정(AI별 가장 자주 언급한 상위 5곳)
   q/[slug]/opengraph-image.jsx 질문별 공유 그림
-  agenda.jsx          회의 안건: 채택·보류·담당, Markdown 복사·내려받기, 다음 주 비교(클라이언트)
+  agenda.jsx          회의 안건: 채택·보류·담당, Markdown 복사·내려받기, 다음 주 비교, 첫 화면 '지난 회의 안건'(클라이언트)
+  slow.jsx            느린 응답 안내(기다린 초·단계·안내 문구, 클라이언트)
+  q/[slug]/loading.jsx 질문 페이지 느린 응답 안내
   sitemap.js robots.js
 lib/
   genrank.js          API 호출·캐시·기록/재생, GenRank.com 링크
