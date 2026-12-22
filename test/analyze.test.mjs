@@ -248,3 +248,65 @@ test('questionBoard: AI별 상위 브랜드와 만장일치', () => {
   assert.equal(q.unanimous.name, '경쟁');
   assert.equal(q.widest[0].ais, 2);
 });
+
+// ---- 5차: 사이트 신호·교차표·회의 안건 ----
+import { parseRobots, robotsVerdict, jsonLdTypes, normalizeHost, botsFor } from '../lib/sitecheck.js';
+import { crossTable, buildAgenda } from '../lib/analyze.js';
+import { agendaMarkdown, compareMetric } from '../lib/agenda.js';
+
+test('robots.txt: 봇별 그룹이 있으면 그 그룹, 없으면 * 그룹', () => {
+  const g = parseRobots('User-agent: *\nDisallow: /admin\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: Yeti\nAllow: /');
+  assert.equal(robotsVerdict(g, 'OAI-SearchBot'), 'blocked');
+  assert.equal(robotsVerdict(g, 'Claude-SearchBot'), 'partial');
+  assert.equal(robotsVerdict(g, 'Yeti'), 'open');
+  assert.equal(robotsVerdict(parseRobots('User-agent: Yeti\nAllow: /'), 'Googlebot'), 'open');
+  assert.equal(robotsVerdict(parseRobots('User-agent: *\nDisallow:'), 'Googlebot'), 'open');
+});
+
+test('JSON-LD 종류: @graph·배열까지, 깨진 JSON은 건너뜀', () => {
+  const html = '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization"},{"@type":["WebSite","Thing"]}]}</script><script type="application/ld+json">{oops</script>';
+  assert.deepEqual(jsonLdTypes(html).sort(), ['Organization', 'Thing', 'WebSite']);
+});
+
+test('주소 검증: 공개 도메인만 받는다', () => {
+  assert.equal(normalizeHost('https://www.Kyochon.com/menu?x=1'), 'www.kyochon.com');
+  for (const bad of ['localhost', '127.0.0.1', 'http://10.0.0.1/', 'a.local', 'foo', 'x_y.com', '']) assert.equal(normalizeHost(bad), null, bad);
+  assert.deepEqual(botsFor('openai/gpt-6-luna'), ['OAI-SearchBot', 'ChatGPT-User']);
+  assert.deepEqual(botsFor('serpapi/naver-ai-mode'), ['Yeti']);
+});
+
+const S2 = [{ id: 'openai/x', label: 'ChatGPT' }, { id: 'serpapi/naver-ai-overview', label: '네이버 AI 브리핑' }];
+const LEDGER = {
+  summary: { cells: 4, ours: 1 },
+  rows: [
+    { slug: 'q1', text: '질문1', near: true, decided: 2, cells: [{ surface: 'openai/x', top: { id: 'b' }, ours: false, mentioned: true }, { surface: 'serpapi/naver-ai-overview', top: { id: 'me' }, ours: true, mentioned: true }] },
+    { slug: 'q2', text: '질문2', near: true, decided: 2, cells: [{ surface: 'openai/x', top: { id: 'b' }, ours: false, mentioned: false }, { surface: 'serpapi/naver-ai-overview', top: { id: 'c' }, ours: false, mentioned: false }] },
+  ],
+};
+
+test('교차표: AI별 판정 칸 + 봇 판정 + 인용 유형(기타보다 다른 유형 먼저)', () => {
+  const site = { host: 'x.com', robots: { found: true, groups: parseRobots('User-agent: OAI-SearchBot\nDisallow: /') } };
+  const citations = { answers: [{ model_id: 'openai/x', answers: 8 }], types: [{ type: 'other', by_model: [{ model_id: 'openai/x', responses: 7 }] }, { type: 'portal', by_model: [{ model_id: 'openai/x', responses: 3 }] }] };
+  const [gpt, naver] = crossTable({ ledger: LEDGER, surfaces: S2, citations, site });
+  assert.deepEqual([gpt.mentioned, gpt.questions, gpt.ours, gpt.decided], [1, 2, 0, 2]);
+  assert.equal(gpt.bots.find((b) => b.ua === 'OAI-SearchBot').verdict, 'blocked');
+  assert.equal(gpt.cite.type, 'portal');
+  assert.equal(naver.ours, 1);
+  const ag = buildAgenda({ entity: { name: '테스트' }, ledger: LEDGER, cross: [gpt, naver], site, quick: [{ todo: 'FAQ 틀 만들기' }] });
+  assert.ok(ag.items.some((i) => i.id === 'bot:openai/x'));
+  assert.ok(ag.items.some((i) => i.id === 'site:sitemap'));
+  assert.deepEqual(ag.metrics['q:q1'], { label: '“질문1”에서 테스트를 언급한 AI', value: 2, of: 2 });
+});
+
+test('회의 안건 Markdown: 채택·보류·미정, 담당, 다음 주 숫자', () => {
+  const items = [{ id: 'a', kind: '경쟁사 독점', title: '안건A', why: '근거A', metric: 'all' }, { id: 'b', kind: '의견 갈림', title: '안건B', why: '근거B', metric: 'x' }, { id: 'c', kind: '바로 해 볼 것', title: '안건C', why: '근거C', metric: 'all' }];
+  const md = agendaMarkdown({ brand: '테스트', week: '2026-12-20', items, decisions: { a: 'adopt', b: 'hold' }, owners: { a: '브랜드팀' }, metrics: { all: { label: '우리 칸', value: 0, of: 18 } }, now: new Date('2026-12-21T00:00:00Z') });
+  assert.match(md, /## 채택 \(1\)\n1\. \[ \] \*\*\[경쟁사 독점\]\*\* 안건A/);
+  assert.match(md, /담당: 브랜드팀/);
+  assert.match(md, /다음 주에 다시 볼 숫자: 우리 칸 0\/18/);
+  assert.match(md, /## 보류 \(1\)\n- \[의견 갈림\] 안건B/);
+  assert.match(md, /## 아직 정하지 않음 \(1\)/);
+  assert.match(md, /인과는 확인되지 않았습니다/);
+  assert.equal(compareMetric({ value: 0, of: 6 }, { value: 2, of: 6 }).dir, 1);
+  assert.equal(compareMetric({ value: 0, of: 6 }, { value: 2, of: 5 }).dir, 0);
+});

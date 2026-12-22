@@ -131,3 +131,36 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
 .moment { display:inline-block; margin:0 0 4px; padding:3px 10px; border-radius:999px; background:#fff7ed; color:#9a3412; font-size:13px; font-weight:700; }
 .sample .ledger-line { background:#f5f8ff; border-radius:8px; padding:8px 10px; }
 .ledger td.verdict small, .ledger th small { font-weight:400; color:var(--muted); font-size:11px; }
+/* 5차: 회의 안건 · 사이트 교차표 · 디자인 규칙 */
+.agenda { border-color:#c7d6fb; background:linear-gradient(#f5f8ff,#fff 160px); }
+.agenda-list { padding-left:20px; }
+.agenda-list li { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--line); }
+.agenda-list li.is-adopt .agenda-text { color:var(--ink); } .agenda-list li.is-hold .agenda-text { color:var(--muted); }
+.agenda-text { flex:1; min-width:0; }
+.agenda-btns { display:flex; gap:6px; flex-shrink:0; }
+.agenda-btns button { min-width:56px; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; font-weight:700; cursor:pointer; }
+.agenda-btns .adopt[aria-pressed=true] { background:var(--good); border-color:var(--good); color:#fff; }
+.agenda-btns .hold[aria-pressed=true] { background:#64748b; border-color:#64748b; color:#fff; }
+.owner { display:block; margin-top:6px; width:100%; max-width:320px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
+.agenda-out { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+.md-preview pre { white-space:pre-wrap; background:#0f172a; color:#e2e8f0; padding:12px 14px; border-radius:10px; font-size:13px; max-height:360px; overflow:auto; }
+.since { background:#fff; border:1px solid #c7d6fb; border-radius:10px; padding:10px 14px; margin-bottom:10px; }
+.since ul { margin:6px 0; padding-left:18px; } .since .up { color:var(--good); } .since .down { color:var(--gap); }
+.chip { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; background:#eef2ff; color:#3730a3; margin-right:4px; }
+.signals { list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.signals li { border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:14px; }
+.signals li b { display:block; } .signals .ok { background:#eefaf2; } .signals .bad { background:#fff1eb; } .signals .mid { background:#f8fafc; }
+.bot { display:inline-block; font-size:13px; padding:1px 8px; border-radius:6px; margin:0 4px 4px 0; }
+.bot.ok { background:#eefaf2; color:var(--good); } .bot.bad { background:#fff1eb; color:var(--gap); font-weight:700; }
+.site-form { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .site-form p { flex-basis:100%; margin:0 0 4px; }
+.site-form input[name=site] { flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+.site-form button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; }
+.site-form.inline { margin-top:8px; } .site-form.inline input[name=site] { max-width:260px; flex:0 1 auto; }
+.design-notes summary { cursor:pointer; } .design-notes ul { margin:6px 0; padding-left:18px; } .design-notes code { font-size:12px; }
+@media (max-width:640px) {
+  .agenda-list { padding-left:16px; }
+  .agenda-list li { flex-direction:column; gap:8px; }
+  .agenda-btns { width:100%; } .agenda-btns button { flex:1; }
+  .signals { grid-template-columns:1fr 1fr; }
+  .agenda-out .act { flex:1 1 100%; text-align:center; }
+}

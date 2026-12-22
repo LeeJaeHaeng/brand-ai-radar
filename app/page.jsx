@@ -7,6 +7,9 @@ export const revalidate = 21600; // 6시간마다 예시 진단을 실제 데이
 
 // 첫 화면 예시: 업종이 다른 실제 브랜드 2곳(리포트 1장당 약 10~25회 호출, 6시간 캐시)
 const SAMPLES = ['교촌치킨', '유디치과'];
+// GenRank.com 에 공식 사이트가 등록되지 않은 예시만: 사이트 교차표를 바로 볼 수 있게 주소를 붙인다
+const SAMPLE_SITE = { 교촌치킨: 'kyochon.com' };
+const sampleHref = (slug) => `/b/${encodeURIComponent(slug)}${SAMPLE_SITE[slug] ? `?site=${SAMPLE_SITE[slug]}` : ''}`;
 
 async function samples() {
   const rs = await Promise.allSettled(SAMPLES.map((s) => loadSummary(s)));
@@ -14,7 +17,7 @@ async function samples() {
 }
 
 function SampleCard({ s }) {
-  const href = `/b/${encodeURIComponent(s.slug)}`;
+  const href = sampleHref(s.slug);
   return (
     <article className="sample">
       <header>
@@ -58,7 +61,7 @@ export default async function Home() {
         <h1>지난주 AI 6곳은 우리 브랜드를 어떻게 판정했을까요?</h1>
         <p className="lead">
           <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a>이 일요일마다 갱신하는 AI 6곳의 실제 답변 기록에서,
-          프랜차이즈·병원 마케터가 회의에 들고 갈 <b>판정 기록 한 장</b>을 만들어 드려요. 질문마다 AI가 가장 자주 언급한 브랜드, 우리가 빠진 칸, 회의 전에 바로 해 볼 일까지요.
+          프랜차이즈·병원 마케터가 회의에 들고 갈 <b>AI 검색 회의 안건</b>을 만들어 드려요. 질문마다 AI가 가장 자주 언급한 브랜드(판정 기록)와 우리 사이트의 공개 설정을 나란히 놓고, 발견마다 <b>채택·보류</b>를 고르면 회의록 Markdown이 돼요. 다음 주에 다시 열면 채택한 안건의 숫자 변화를 먼저 보여 드려요.
         </p>
         <form action="/search" method="get" className="search">
           <input name="q" placeholder="브랜드 이름 또는 웹사이트 주소 (예: 유디치과, udh.co.kr)" required minLength={2} maxLength={100} aria-label="브랜드 이름 또는 웹사이트 주소" />
@@ -66,13 +69,13 @@ export default async function Home() {
         </form>
         <p className="quick">
           예시 바로 보기:{' '}
-          {SAMPLES.map((n) => <a key={n} className="pill" href={`/b/${encodeURIComponent(n)}`}>{n} →</a>)}
+          {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} →</a>)}
         </p>
         <ol className="steps">
           <li><b>판정 기록</b> 질문 × AI 칸마다 가장 자주 언급된 브랜드</li>
-          <li><b>이번 주 발견</b> 경쟁사 독점 질문·갈린 질문·인용 쏠림</li>
-          <li><b>바로 해 볼 것</b> 출처 검색·FAQ 틀·robots 줄 복사</li>
-          <li><b>☆ 저장</b> 다음 월요일에 지난주 대비 변화</li>
+          <li><b>× 우리 사이트</b> robots·사이트맵·구조화 데이터를 직접 읽어 AI별로 나란히</li>
+          <li><b>회의 안건</b> 발견마다 채택·보류 → Markdown 복사·내려받기</li>
+          <li><b>다음 주 비교</b> 채택한 안건의 숫자가 어떻게 바뀌었나</li>
         </ol>
       </section>
 

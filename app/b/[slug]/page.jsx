@@ -6,6 +6,7 @@ import { GenRankError, genrankUrl } from '../../../lib/genrank.js';
 import { summarize } from '../../../lib/summary.js';
 import { WatchButton } from '../../watch.jsx';
 import { CopyButton, ShareButton } from '../../actions.jsx';
+import { Agenda } from '../../agenda.jsx';
 
 export const revalidate = 21600; // 6시간 (lib/genrank.js REVALIDATE 와 같게)
 
@@ -15,9 +16,11 @@ const INTENT = { best: '추천', compare: '비교', choose: '선택', transactio
 
 async function get(params, searchParams) {
   const { slug } = await params;
-  const c = (await searchParams)?.c;
+  const sp = (await searchParams) ?? {};
+  const c = sp.c;
+  const site = sp.site;
   try {
-    return await loadReport(decodeURIComponent(slug), typeof c === 'string' ? c : undefined);
+    return await loadReport(decodeURIComponent(slug), typeof c === 'string' ? c : undefined, typeof site === 'string' ? site : undefined);
   } catch (e) {
     if (e instanceof GenRankError && (e.status === 404 || e.status === 410)) notFound();
     throw e;
@@ -48,14 +51,11 @@ export default async function Report({ params, searchParams }) {
     const msg = e instanceof GenRankError && e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.' : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
-  const { entity, category, diag, gaps, checklist, categories, found, ledger, lean } = r;
+  const { entity, category, diag, gaps, checklist, categories, found, ledger, lean, quick, site, cross, agenda } = r;
+  const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' });
+  const BOT = { open: ['허용', 'ok'], partial: ['허용(일부 경로 제외)', 'ok'], blocked: ['차단', 'bad'] };
   const computed = r.computedAt ? new Date(r.computedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' }) : null;
   const qHref = (slug) => `/q/${encodeURIComponent(slug)}?b=${encodeURIComponent(entity.slug)}`;
-  // 바로 해 볼 것: 버튼이 있는 점검 항목에서 앞의 3개
-  //   복사 버튼(FAQ 틀·robots 줄) 하나를 먼저 넣어 종류가 겹치지 않게 한다
-  const withActs = checklist.filter((it) => it.actions?.length && it.todo);
-  const copyFirst = withActs.find((it) => it.actions.some((a) => a.type === 'copy'));
-  const quick = [...(copyFirst ? [copyFirst] : []), ...withActs.filter((it) => it !== copyFirst)].slice(0, 3);
 
   return (
     <article>
@@ -129,6 +129,11 @@ export default async function Report({ params, searchParams }) {
             </section>
           )}
 
+          {agenda?.items?.length > 0 && (
+            <Agenda slug={entity.slug} brand={entity.name} week={r.weekStart} category={category.name_ko} items={agenda.items} metrics={agenda.metrics}
+              site={site ? { host: site.host, checkedAt: site.checkedAt } : null} ledger={ledger ? { cells: ledger.summary.cells, ours: ledger.summary.ours } : null} />
+          )}
+
           {quick.length > 0 && (
             <section className="quick-acts">
               <h2>바로 해 볼 것 {quick.length}가지 <span className="muted">— 월요일 회의 전에 5분이면 돼요</span></h2>
@@ -189,6 +194,59 @@ export default async function Report({ params, searchParams }) {
               <p className="muted">기준 주 {r.weekStart ?? '—'} · 최근 4주 · AI {diag.surfaces.length}곳 · 출처: <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener">GenRank.com {category.name_ko}</a> 질문별 답변 기록(<code>questions/results</code>)</p>
             </section>
           )}
+
+          <section className="cross-sec" id="site">
+            <h2>판정 기록 × 우리 사이트 <span className="muted">— GenRank.com 기록과, 브랜드 사이트를 직접 읽은 결과를 나란히</span></h2>
+            {!site ? (
+              <form className="site-form" method="get">
+                <p>이 브랜드는 GenRank.com에 공식 사이트가 등록돼 있지 않아요. 주소를 넣으면 <b>robots.txt·llms.txt·사이트맵·첫 화면 구조화 데이터</b>를 서버가 직접 읽어, AI별 판정 기록 옆에 놓아 드려요(읽기만 해요).</p>
+                {category && <input type="hidden" name="c" value={category.key} />}
+                <input name="site" inputMode="url" placeholder="공식 사이트 주소 (예: kyochon.com)" aria-label="공식 사이트 주소" defaultValue={r.siteHost ?? ''} />
+                <button type="submit">사이트 함께 보기</button>
+              </form>
+            ) : (
+              <>
+                <ul className="signals">
+                  <li className={site.robots.found ? 'ok' : 'mid'}><b>robots.txt</b> {site.robots.found ? `있음(규칙 묶음 ${site.robots.groups.length}개)` : '없음 — 모든 봇 허용으로 봐요'}</li>
+                  <li className={site.sitemap.found ? 'ok' : 'bad'}><b>사이트맵</b> {site.sitemap.found ? `있음(${site.sitemap.via})` : '안 보임'}</li>
+                  <li className={site.jsonld.types.length ? 'ok' : 'mid'}><b>첫 화면 구조화 데이터</b> {site.jsonld.types.length ? site.jsonld.types.slice(0, 4).join(', ') : '없음'}</li>
+                  <li className={site.llms.found ? 'ok' : 'mid'}><b>llms.txt</b> {site.llms.found ? '있음' : '없음(아직 표준 아님)'}</li>
+                </ul>
+                <p className="muted small">
+                  {site.host}{r.siteFromUser && ' (직접 입력한 주소)'} · 확인 시각 {kst(site.checkedAt)} · 6시간 동안 같은 결과를 보여 줘요
+                  {!site.reachable && ' · 첫 화면이 열리지 않았어요'}. “없음”은 404이거나, 파일 대신 일반 웹페이지(HTML)가 돌아온 경우예요.
+                </p>
+                <div className="scroll">
+                  <table className="grid cross">
+                    <thead>
+                      <tr><th>AI</th><th>판정 기록<br /><small>{withJosa(entity.name, '이', '가')} 언급된 질문 · 가장 자주 언급된 칸</small></th><th>이 AI가 페이지를 읽는 봇<br /><small>{site.host}/robots.txt</small></th><th>이 AI가 가장 많이 인용한 출처 유형<br /><small>같은 주 {category.name_ko} 답변 수 기준 · “기타” 제외</small></th></tr>
+                    </thead>
+                    <tbody>
+                      {cross.map((x) => (
+                        <tr key={x.surface}>
+                          <th scope="row">{x.label}</th>
+                          <td className={x.mentioned ? '' : 'cell gap'}>{x.mentioned}/{x.questions}개 · {x.ours}/{x.decided}칸</td>
+                          <td>{x.bots.map((b) => <span key={b.ua} className={`bot ${BOT[b.verdict][1]}`}>{b.ua} {BOT[b.verdict][0]}</span>)}</td>
+                          <td>{x.cite ? <>{x.cite.label} <small className="muted">{x.cite.n}/{x.cite.answers}</small></> : <span className="muted">기록 없음</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="muted">
+                  봇 이름은 각 회사가 공개한 문서 기준이에요(ChatGPT: OAI-SearchBot·ChatGPT-User, Claude: Claude-SearchBot·Claude-User, 구글 AI 개요·Gemini: Googlebot·Google-Extended, 네이버: Yeti).
+                  봇이 허용돼 있어도 AI가 언급한다는 뜻은 아니고, 막혀 있어도 언급될 수 있어요 — 판정 기록과 사이트 설정 사이의 인과는 확인되지 않았어요. 함께 놓고 회의에서 확인할 곳을 고르는 용도예요.
+                </p>
+                {r.siteFromUser && (
+                  <form className="site-form inline" method="get">
+                    {category && <input type="hidden" name="c" value={category.key} />}
+                    <input name="site" inputMode="url" aria-label="다른 공식 사이트 주소" defaultValue={site.host} />
+                    <button type="submit">다른 주소로 보기</button>
+                  </form>
+                )}
+              </>
+            )}
+          </section>
 
           <section>
             <h2>① 진단 — {category.name_ko}에서 AI가 얼마나 언급하나</h2>
