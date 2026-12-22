@@ -110,13 +110,13 @@ export default async function Report({ params, searchParams }) {
                 {ledger?.split && (
                   <li>
                     <b>AI 의견이 가장 갈린 질문</b>: “<a href={qHref(ledger.split.slug)}>{ledger.split.text}</a>”에서는 AI {ledger.split.decided}곳이 가장 자주 언급한 브랜드가 <b>{ledger.split.distinct}곳</b>으로 나뉘었어요.
-                    <br /><small className="muted">정답이 정해지지 않은 질문이라, AI마다 다르게 답하는 자리예요.</small>
+                    <br /><small className="muted">분모는 이 질문을 측정한 AI {ledger.split.decided}곳, 최근 4주 기준이에요. 한 브랜드로 모이지 않은 질문이라 AI마다 다르게 답하는 자리예요. 순위·품질 평가가 아니에요.</small>
                   </li>
                 )}
                 {lean && (
                   <li>
                     <b>AI마다 다른 곳을 인용해요</b>: 같은 주 {category.name_ko} 질문에 답하면서 {withJosa(lean.hi.label, '은', '는')} 답변 {lean.hi.answers}개 중 <b>{lean.hi.n}개</b>에서 {lean.label} 출처{lean.domain && <>(예: {lean.domain})</>}를 인용했고, {withJosa(lean.lo.label, '은', '는')} {lean.lo.answers}개 중 <b>{lean.lo.n}개</b>였어요.
-                    <br /><small className="muted">어느 AI에서 빠졌느냐에 따라 확인할 곳이 달라요. 인용과 언급의 인과는 확인되지 않았어요. 기준 주 {lean.week ?? '—'}.</small>
+                    <br /><small className="muted">출처 유형(포털·언론·커뮤니티·지도·쇼핑 등)은 GenRank.com이 인용 도메인마다 붙인 분류를 그대로 썼고, 분모는 그 주 그 AI의 답변 수예요. 어느 AI에서 빠졌느냐에 따라 확인할 곳이 달라요. 인용과 언급의 인과는 확인되지 않았어요. 기준 주 {lean.week ?? '—'}.</small>
                   </li>
                 )}
                 {found.strong && (
@@ -163,7 +163,7 @@ export default async function Report({ params, searchParams }) {
               <div className="scroll">
                 <table className="grid ledger">
                   <thead>
-                    <tr><th>질문</th>{diag.surfaces.map((s) => <th key={s.id}>{s.label}</th>)}<th>판정</th></tr>
+                    <tr><th>질문</th>{diag.surfaces.map((s) => <th key={s.id}>{s.label}</th>)}<th>판정<br /><small>(AI {diag.surfaces.length}곳)</small></th></tr>
                   </thead>
                   <tbody>
                     {ledger.rows.map((q, i) => (
@@ -178,7 +178,7 @@ export default async function Report({ params, searchParams }) {
                               {c.top ? <>{c.top.name}<small> {c.top.mentions}/{c.top.trials}</small>{!c.ours && c.mentioned && <small className="also-tag"> · {entity.name}도 언급</small>}</> : <span className="muted">언급 없음</span>}
                             </td>
                           ))}
-                          <td className="verdict">{q.unanimous ? <b>만장일치</b> : q.decided ? <>갈림<br /><b>{q.distinct}곳</b></> : '—'}</td>
+                          <td className="verdict">{q.unanimous ? <><b>만장일치</b><br /><small>AI {q.decided}곳 중 {q.decided}곳</small></> : q.decided ? <>갈림 · <b>{q.distinct}개 브랜드</b><br /><small>AI {q.decided}곳 기준</small></> : '—'}</td>
                         </tr>
                       </Fragment>
                     ))}
@@ -186,6 +186,7 @@ export default async function Report({ params, searchParams }) {
                 </table>
               </div>
               <p className="muted">칸마다 그 AI가 최근 4주 동안 가장 자주 언급한 브랜드(언급 횟수/질문 횟수)예요. 초록 칸은 {entity.name}, 노란 칸은 {entity.name}도 함께 언급된 칸이에요. 질문을 누르면 AI별 상위 5곳을 볼 수 있어요. 순위·품질 평가가 아니에요.</p>
+              <p className="muted">기준 주 {r.weekStart ?? '—'} · 최근 4주 · AI {diag.surfaces.length}곳 · 출처: <a href={genrankUrl.category(category.key)} target="_blank" rel="noopener">GenRank.com {category.name_ko}</a> 질문별 답변 기록(<code>questions/results</code>)</p>
             </section>
           )}
 

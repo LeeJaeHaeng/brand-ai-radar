@@ -50,9 +50,11 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 <img src="docs/question.png" width="720">
 
-| 첫 화면(모바일 390px) | 판정 기록(모바일) — 질문 칸 고정, 옆으로 밀기 | 바로 해 볼 것(모바일) — 버튼 한 줄씩 |
-| --- | --- | --- |
-| <img src="docs/mobile-home.png" width="240"> | <img src="docs/mobile-ledger.png" width="240"> | <img src="docs/mobile-quick.png" width="240"> |
+**모바일 흐름(390px)** — 첫 화면 → 예시 카드의 판정 기록 한 줄 → 리포트의 이번 주 발견 → 판정 기록 표(질문 칸 고정, 옆으로 밀기)
+
+| ① 첫 화면 | ② 예시 카드 | ③ 이번 주 발견 | ④ 판정 기록 |
+| --- | --- | --- | --- |
+| <img src="docs/mobile-home.png" width="190"> | <img src="docs/mobile-samples.png" width="190"> | <img src="docs/mobile-report.png" width="190"> | <img src="docs/mobile-ledger.png" width="190"> |
 
 ## 리포트 구성
 

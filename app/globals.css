@@ -130,3 +130,4 @@ th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vert
 }
 .moment { display:inline-block; margin:0 0 4px; padding:3px 10px; border-radius:999px; background:#fff7ed; color:#9a3412; font-size:13px; font-weight:700; }
 .sample .ledger-line { background:#f5f8ff; border-radius:8px; padding:8px 10px; }
+.ledger td.verdict small, .ledger th small { font-weight:400; color:var(--muted); font-size:11px; }
