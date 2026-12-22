@@ -7,6 +7,8 @@ AI 서비스 6곳(ChatGPT · 네이버 AI 브리핑 · Claude · Gemini · 구�
 
 **이번 주 데이터에서 나온 사실(기준 주 2026-12-20):** "치킨 프랜차이즈 순위 알려줘"에 AI 6곳 중 5곳은 BBQ를 가장 자주 언급했는데 **Gemini만 bhc**를 꼽았습니다(외식 질문 8개 중 다수를 정할 수 있었던 6개 기준 · 출처 GenRank.com 최근 4주 · 다수와 다르다는 것은 틀렸다는 뜻이 아니며 순위·품질 평가가 아님). 같은 업종 질문이라도 어느 AI에서 확인하느냐에 따라 "업계 1위"가 달라집니다 → [외식 프랜차이즈 업종 판정 지도](https://brand-ai-radar.vercel.app/c/services-restaurant-brands) · [혼자 다른 AI 계산 방법](#놀라운-사실-혼자-다른-ai-dissent)
 
+**먼저 맞혀 보기:** 답을 보기 전에 AI 6곳이 각각 어떤 브랜드를 꼽았을지 30초 안에 고르고 공개하면, **예상과 다른 칸이 그대로 회의 안건**이 됩니다 → [“치킨 프랜차이즈 순위 알려줘” 맞혀 보기](https://brand-ai-radar.vercel.app/g/restaurant-brands-best-general)
+
 > 데이터 출처: [GenRank.com](https://www.genrank.com) — AI 서비스의 브랜드 추천을 매주 측정한 한국어 지수(API v2).
 > AI 추천 순위·언급은 품질이나 판매 순위가 아닙니다. 협찬·광고 없음.
 
@@ -18,7 +20,7 @@ AI 서비스 6곳(ChatGPT · 네이버 AI 브리핑 · Claude · Gemini · 구�
 ```bash
 npm install
 cp .env.example .env.local   # GENRANK_API_KEY=grk_…(필수, 저장소에 넣지 않음) · SITE_URL=https://…
-npm run dev                  # http://localhost:3000 — 판정 규칙 단위 테스트는 npm test (24개)
+npm run dev                  # http://localhost:3000 — 판정 규칙 단위 테스트는 npm test (25개)
 ```
 
 키 없이 기록해 둔 응답으로 돌리려면 `GENRANK_FIXTURES=<폴더> npm run dev` (아래 "키 없이 화면 개발하기").
@@ -44,8 +46,25 @@ npm run dev                  # http://localhost:3000 — 판정 규칙 단위 �
 - **느린 응답 안내**(`app/slow.jsx`, `app/b/[slug]/loading.jsx`, `app/q/[slug]/loading.jsx`): 첫 계산 동안 ① 무엇을 기다리는지(위 API 경로를 단계별로) ② 기다린 시간(초) ③ 4초·12초가 지나면 안내 문구를 바꿔 "새로고침하지 말고 기다려 주세요" → "평소보다 오래 걸려요, 1~2분 뒤 다시"를 보여 줍니다.
 - **계산 시각 표시**: 리포트 머리에 "이 화면은 ○시 ○분에 계산 · 6시간마다 다시 계산", 사이트 교차표에 "확인 시각"을 적습니다.
 - **실패해도 다른 부분은 열림**: 브랜드 사이트를 읽지 못하면 교차표만 "열리지 않았어요"로 표시하고 나머지 리포트는 그대로 보여 줍니다. 첫 화면 예시 카드는 계산에 실패한 브랜드만 빼고 보여 줍니다.
-- **테스트**: `npm test` — 판정 기록·공백·인용 쏠림·교차표·robots 해석·주소 검증·회의 안건 Markdown·혼자 다른 AI·업종 판정 지도 24개.
+- **테스트**: `npm test` — 판정 기록·공백·인용 쏠림·교차표·robots 해석·주소 검증·회의 안건 Markdown·혼자 다른 AI·업종 판정 지도·맞혀 보기 채점 25개.
 - **키 보호**: API 키는 서버 환경변수로만 쓰고 브라우저로 보내지 않습니다. 사용자가 넣는 사이트 주소는 공개 도메인만 받습니다(IP·localhost 거절).
+
+## 먼저 맞혀 보기 — 진단 화면이 아니라 회의 전 게임 (`/g/[질문]`)
+
+마케터는 "AI가 우리 업종 질문에 누구를 꼽을지" 이미 감으로 알고 있다고 생각합니다. 이 화면은 데이터를 먼저 보여 주지 않고, **그 감과 AI의 실제 답 사이의 차이**를 잽니다.
+
+1. 질문 하나("치킨 프랜차이즈 순위 알려줘")를 보고 AI 6곳마다 가장 자주 언급했을 브랜드를 고릅니다(보기는 가나다순, 목표 30초, "남은 칸 모두 ○○" 버튼).
+2. **정답 공개**를 누르면 그때 처음 정답을 불러와 칸마다 ✓/✗를 매깁니다. 예) 모두 BBQ로 고르면 6칸 중 5칸 — **Gemini만 bhc**.
+3. **예상과 다른 칸이 회의 안건**이 됩니다. 채택·보류를 고르고 회의 안건 Markdown을 복사합니다.
+
+| ① 고르기 | ② 공개·채점 → 틀린 칸 채택 | ③ 회의 안건 복사 |
+| --- | --- | --- |
+| <img src="docs/guess.png" width="260"> | <img src="docs/guess-result.png" width="260"> | <img src="docs/guess-md.png" width="260"> |
+
+- **답이 새지 않게**: 문제 페이지의 HTML·메타데이터·공유 그림에는 AI별 정답이 없습니다. 정답은 공개 버튼을 누를 때 `/api/guess/[질문]`에서 처음 받습니다(같은 `questions/results` 응답·6시간 캐시라 API 호출은 늘지 않음).
+- **정직한 분모**: 1위가 언급 수·평균 순위까지 같은 칸(동률)이나 언급이 없는 칸은 맞힘 분모에서 빼고 화면에 따로 적습니다. 기준 주·최근 4주·출처를 결과 옆에 붙입니다.
+- **입구일 뿐**: 첫 화면의 검색창 → 회의 안건 동선은 그대로이고, 맞혀 보기는 그 아래 입구 카드(문제 3개)와 질문·업종 페이지의 링크로 들어갑니다. 아래 사실 카드에 답이 나오는 질문은 문제에서 뺍니다.
+- 코드: `lib/guess.js`(`guessSetup`·`guessKey`·`scoreGuess`·`guessMarkdown`, 순수 함수·테스트), `app/guess.jsx`, `app/g/[slug]/page.jsx`, `app/api/guess/[slug]/route.js`
 
 ## 주소 체계 (검색 노출)
 
@@ -53,6 +72,7 @@ npm run dev                  # http://localhost:3000 — 판정 규칙 단위 �
 | --- | --- | --- | --- | --- |
 | `/b/[브랜드]` 예: [/b/교촌치킨](https://brand-ai-radar.vercel.app/b/%EA%B5%90%EC%B4%8C%EC%B9%98%ED%82%A8) | 브랜드 1곳의 판정 기록·회의 안건·사이트 교차표 | 브랜드별 제목·설명(언급 AI·공백 칸)·canonical·og·twitter | 언급한 AI·4주 언급·공백 칸 | 업종 1위 브랜드 20곳 |
 | `/c/[업종]` 예: [/c/services-restaurant-brands](https://brand-ai-radar.vercel.app/c/services-restaurant-brands) | 업종 질문 전체의 AI 6곳 판정 지도·혼자 다른 AI | 업종별 제목·설명(만장일치·갈림·다수와 다른 AI)·canonical·og·twitter | 만장일치·갈림·가장 많은 칸·다수와 다른 AI | 예시 업종 2곳 |
+| `/g/[질문]` 예: [/g/restaurant-brands-best-general](https://brand-ai-radar.vercel.app/g/restaurant-brands-best-general) | 먼저 맞혀 보기(정답은 공개 버튼 뒤) | 질문별 제목·설명(정답 없음)·canonical·og·twitter | 사이트 공통 그림(정답이 새지 않게) | 예시 업종 질문 최대 20개씩 |
 | `/q/[질문]` 예: [/q/restaurant-brands-best-general-3](https://brand-ai-radar.vercel.app/q/restaurant-brands-best-general-3) | 질문 1개의 AI별 상위 5곳 | 질문별 제목·설명(만장일치·갈림)·canonical·og·twitter | 만장일치·갈림·가장 많은 AI에 오른 브랜드 | 예시 업종 질문 최대 20개씩 |
 
 세 주소는 서로 이어집니다: 리포트 머리 → 업종 판정 지도, 판정표의 질문 → `/q`, 질문 페이지 → 업종 판정 지도, 업종 지도의 브랜드 → 리포트.
@@ -182,7 +202,7 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 - **첫 화면 실제 진단 예시**: 업종이 다른 브랜드 2곳(교촌치킨·유디치과)을 이번 주 데이터로 계산해 근거 문장과 함께 보여 줍니다(6시간마다 갱신).
 - **주소별 메타데이터·공유 그림**: `/b/[브랜드]`와 `/q/[질문]` 모두 `generateMetadata`로 주소마다 다른 제목·설명·canonical·`og:title`·`twitter:card`를 만들고, `opengraph-image.jsx`로 주소마다 다른 `og:image`(리포트: 언급한 AI·4주 언급·공백 칸 / 질문: 만장일치·갈림·가장 많은 AI에 오른 브랜드)를 만듭니다.
-- **판정 기록·이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `verdicts()`, `citeLean()`, `questionBoard()`, `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`, 24개).
+- **판정 기록·이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `verdicts()`, `citeLean()`, `questionBoard()`, `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`, 25개).
 - **관심 브랜드**: `app/watch.jsx` — 서버로 아무것도 보내지 않고 `localStorage`에만 저장합니다.
 - **모바일**: 390px 화면에서 가로 넘침 없음을 확인했고, 공백 표는 질문 칸을 고정한 채 옆으로 밀어 봅니다.
 
@@ -217,6 +237,7 @@ app/
   b/[slug]/loading.jsx 처음 계산할 때의 안내(무엇을 불러오는지, 얼마나 걸리는지)
   q/[slug]/page.jsx   질문 하나의 판정(AI별 가장 자주 언급한 상위 5곳)
   q/[slug]/opengraph-image.jsx 질문별 공유 그림
+  g/[slug]/page.jsx   먼저 맞혀 보기(문제) · guess.jsx 고르기·채점·틀린 칸 → 회의 안건 · api/guess/[slug]/route.js 정답(공개 뒤)
   c/[key]/page.jsx    업종 판정 지도(혼자 다른 AI) · c/[key]/opengraph-image.jsx · c/[key]/loading.jsx
   agenda.jsx          회의 안건: 채택·보류·담당, Markdown 복사·내려받기, 다음 주 비교, 첫 화면 '지난 회의 안건'(클라이언트)
   slow.jsx            느린 응답 안내(기다린 초·단계·안내 문구, 클라이언트)
@@ -228,6 +249,7 @@ lib/
   sitecheck.js        브랜드 사이트 공개 신호 읽기(robots·사이트맵·JSON-LD·llms.txt)
   agenda.js           회의 안건 Markdown·지난주 비교(순수 함수, 브라우저에서도 씀)
   category.js         업종 판정 지도 1장에 필요한 호출 묶음(2건)
+  guess.js            맞혀 보기 문제·정답·채점·회의 안건 Markdown(순수 함수) · question.js 질문 1개 호출
   report.js           리포트 1장에 필요한 호출 묶음
   summary.js          카드·공유 그림·저장용 요약
   og.js               공유 그림용 한국어 글꼴(Noto Sans KR, 필요한 글자만)

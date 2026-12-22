@@ -60,6 +60,7 @@ export default async function Question({ params, searchParams }) {
           {q.question.intent && <><span className="chip">{INTENT[q.question.intent] ?? q.question.intent}</span> · </>}
           기준 주 {q.week ?? '—'} · 최근 4주 ·{' '}
           <a href={genrankUrl.question(q.question.slug)} target="_blank" rel="noopener">GenRank.com 원문 답변 보기 ↗</a>
+          {' · '}<a href={`/g/${encodeURIComponent(q.question.slug)}`}>답을 가리고 먼저 맞혀 보기 →</a>
           {q.question.categories?.[0] && <> · <a href={`/c/${encodeURIComponent(q.question.categories[0])}`}>이 업종 판정 지도 →</a></>}
         </p>
       </header>

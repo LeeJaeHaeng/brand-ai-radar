@@ -46,6 +46,7 @@ export default async function Category({ params }) {
   try {
     c = await load(params);
   } catch (e) {
+    if (e?.digest?.startsWith?.('NEXT_')) throw e;
     const msg = !(e instanceof GenRankError) ? '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
       : e.status === 429 ? '오늘 GenRank.com 조회 한도를 다 썼어요. 내일 다시 열어 주세요.'
       : e.status === 504 ? 'GenRank.com 응답이 12초 안에 오지 않아 멈췄어요. 1~2분 뒤 다시 열어 주세요.'
@@ -73,6 +74,8 @@ export default async function Category({ params }) {
           AI 6곳이 같은 브랜드를 꼽은 만장일치 질문은 <b>{board.unanimous}개</b>, 갈린 질문은 <b>{board.split}개</b>예요.
         </p>
       </header>
+
+      {board.rows[0] && <p className="small">답을 보기 전에 먼저 맞혀 보기: {board.rows.slice(0, 3).map((q, i) => <span key={q.slug}>{i > 0 && ' · '}<a href={`/g/${encodeURIComponent(q.slug)}`}>“{q.text}” →</a></span>)}</p>}
 
       {(d.loners.length > 0 || d.bySurface.length > 0) && (
         <section className="found">

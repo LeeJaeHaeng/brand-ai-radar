@@ -342,3 +342,30 @@ test('업종 판정 지도: 질문별 판정·만장일치 수·가장 많은 �
   assert.equal(b.dissent.loners.length, 1);
   assert.equal(b.week, '2026-12-20');
 });
+
+// ---- 9차: 먼저 맞혀 보기 ----
+import { guessSetup, guessKey, scoreGuess, guessMarkdown } from '../lib/guess.js';
+
+test('맞혀 보기: 보기는 가나다순·정답 포함, 동률/언급 없음은 분모 제외, 틀린 칸이 안건', () => {
+  const p = (id, name, m) => ({ id, name, slug: id, mentions: m, trials: 4 });
+  const board = {
+    question: { slug: 'q1', text: '치킨 순위', categories: ['c'] }, week: '2026-12-20',
+    boards: [
+      { id: 'a', label: 'ChatGPT', picks: [p('x', '비비큐', 4), p('y', 'bhc', 2)] },
+      { id: 'b', label: 'Gemini', picks: [p('y', 'bhc', 4), p('x', '비비큐', 3)] },
+      { id: 'c', label: 'Claude', picks: [p('x', '비비큐', 3), p('z', '교촌', 3)] }, // 동률
+      { id: 'd', label: '네이버', picks: [] }, // 언급 없음
+    ],
+  };
+  const s = guessSetup(board);
+  assert.deepEqual(s.options.map((o) => o.name), ['교촌', '비비큐', 'bhc']);
+  assert.equal(JSON.stringify(s).includes('mentions'), false); // 문제에는 언급 수·정답 연결이 없다
+  const key = guessKey(board);
+  assert.equal(key.c.status, 'tie');
+  assert.equal(key.d.status, 'none');
+  const sc = scoreGuess(s.surfaces, key, { a: 'x', b: 'x', c: 'x' });
+  assert.deepEqual([sc.hit, sc.miss, sc.of, sc.excluded, sc.skip], [1, 1, 2, 2, 0]);
+  const md = guessMarkdown({ question: s.question, week: s.week, score: sc, options: s.options, decisions: { b: 'adopt' } });
+  assert.match(md, /2칸 중 1칸 맞힘 \(동률·언급 없음 2칸은 분모에서 제외\)/);
+  assert.match(md, /## 채택\n- “치킨 순위” — Gemini는 \*\*bhc\*\*를/);
+});

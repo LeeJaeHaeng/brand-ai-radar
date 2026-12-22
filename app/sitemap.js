@@ -30,6 +30,7 @@ export default async function sitemap() {
       const { questions = [] } = await gr(`/categories/${encodeURIComponent(key)}/questions`, { limit: 200 }, { revalidate });
       for (const q of questions.filter((x) => x.status !== 'retired' && !x.region_id).slice(0, 20)) {
         pages.push({ url: `${SITE_URL}/q/${encodeURIComponent(q.slug)}`, changeFrequency: 'weekly', priority: 0.5 });
+        pages.push({ url: `${SITE_URL}/g/${encodeURIComponent(q.slug)}`, changeFrequency: 'weekly', priority: 0.5 });
       }
     } catch {
       // 건너뛴다

@@ -20,6 +20,19 @@ async function facts() {
   return rs.filter((r) => r.status === 'fulfilled').map((r) => r.value).filter((c) => c.board.rows.length);
 }
 
+// 맞혀 보기 문제: 아래 사실 카드에 답이 나오는 질문은 빼고, AI 의견이 갈린 질문부터 업종마다 번갈아 3개
+function playQuestions(fx) {
+  const lists = fx.map(({ category, board }) => {
+    const shown = new Set(board.dissent.loners.slice(0, 1).map((l) => l.slug));
+    return board.rows.filter((r) => !shown.has(r.slug) && r.decided >= 3)
+      .sort((a, b) => b.distinct - a.distinct)
+      .map((r) => ({ slug: r.slug, text: r.text, category: category.name_ko ?? category.key }));
+  });
+  const out = [];
+  for (let i = 0; out.length < 3 && i < 10; i++) for (const l of lists) if (l[i] && out.length < 3) out.push(l[i]);
+  return out;
+}
+
 async function samples() {
   const rs = await Promise.allSettled(SAMPLES.map((s) => loadSummary(s)));
   return rs.filter((r) => r.status === 'fulfilled').map((r) => r.value);
@@ -80,6 +93,18 @@ export default async function Home() {
           {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} 회의 안건 →</a>)}
         </p>
       </section>
+
+      {fx.length > 0 && (
+        <section className="play">
+          <h2>먼저 맞혀 보기 <span className="muted">— 답을 보기 전에 AI 6곳의 선택을 골라 보세요 · 30초</span></h2>
+          <ul className="play-list">
+            {playQuestions(fx).map((q) => (
+              <li key={q.slug}><a href={`/g/${encodeURIComponent(q.slug)}`}><span className="muted small">{q.category}</span><br />“{q.text}”<span className="go">맞혀 보기 →</span></a></li>
+            ))}
+          </ul>
+          <p className="muted small">예상과 다른 칸이 그대로 회의 안건 후보가 돼요. 회의 전에 팀원이 각자 골라 보고 공개하면 좋아요.</p>
+        </section>
+      )}
 
       {fx.length > 0 && (
         <section className="facts">
