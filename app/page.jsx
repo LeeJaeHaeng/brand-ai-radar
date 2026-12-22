@@ -83,14 +83,6 @@ export default async function Home() {
       <section className="hero">
         <p className="moment">월요일 오전 9시, 주간 회의 30분 전</p>
         <h1>AI 6곳의 판정을 매주 기록하고, 회의 안건으로 채택·보류해요</h1>
-        <p className="lead">
-          질문마다 AI 6곳이 가장 자주 언급한 브랜드를 <b>판정 기록</b>에 적고(<a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a> 매주 측정), 우리 <b>공식 사이트의 공개 신호</b>와 나란히 놓아요. 발견마다 채택·보류를 남기면 다음 주에는 그 숫자가 어떻게 바뀌었는지부터 보여 드려요.
-        </p>
-        <ol className="steps three">
-          <li><b>판정 기록</b> — 질문 × AI 6곳, 칸마다 가장 자주 언급된 브랜드(최근 4주)</li>
-          <li><b>회의 안건</b> — 발견마다 채택·보류·담당, Markdown으로 복사</li>
-          <li><b>다음 주 비교</b> — 채택한 안건의 숫자 변화(예: 0/3 → 1/3)</li>
-        </ol>
         <form action="/search" method="get" className="search">
           <input name="q" placeholder="브랜드 이름 또는 웹사이트 주소 (예: 유디치과, udh.co.kr)" required minLength={2} maxLength={100} aria-label="브랜드 이름 또는 웹사이트 주소" />
           <button type="submit">회의 안건 만들기</button>
@@ -99,6 +91,7 @@ export default async function Home() {
           바로 열어 보기:{' '}
           {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} 회의 안건 →</a>)}
         </p>
+        <p className="flow muted small">① <b>판정 기록</b>(질문 × AI 6곳, 최근 4주 · <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a> 매주 측정) → ② <b>회의 안건</b>(채택·보류·담당, Markdown 복사) → ③ <b>다음 주 비교</b>(예: 0/3 → 1/3)</p>
       </section>
 
       {(fx.length > 0 || crossFacts.length > 0) && (
@@ -114,7 +107,7 @@ export default async function Home() {
                   <p className="muted small">{category.name_ko} · 기준 주 {board.week ?? '—'} · 최근 4주</p>
                   {l ? (
                     <p className="fact-main">
-                      “<a href={`/q/${encodeURIComponent(l.slug)}`}>{l.text}</a>”<br />
+                      “<a href={`/q/${encodeURIComponent(l.slug)}`}>{l.text}</a>” <a className="src" href={genrankUrl.question(l.slug)} target="_blank" rel="noopener">GenRank.com ↗</a><br />
                       AI {l.of}곳 중 {l.majN}곳은 <b>{l.majority.name}</b>, <b className="odd">{l.odd.label}만 {l.odd.top.name}</b>
                     </p>
                   ) : (
@@ -135,6 +128,7 @@ export default async function Home() {
                     <p key={s.slug} className="fact-line">
                       <a href={`${sampleHref(s.slug)}#site`}><b>{s.name}</b></a> — AI {s.surfaces}곳 중 <b>{s.seenOn}곳</b>이 언급(최근 4주) · 공식 사이트 <code>{f.host}</code> 공개 신호 <b>{f.found}/4</b>
                       {missing.length > 0 && <span className="odd"> (안 보임: {missing.join('·')})</span>} · 답을 만들 때 페이지를 읽는 봇이 막힌 AI <b>{f.blocked.length}/{f.ais}</b>
+                      {' '}<a className="src" href={genrankUrl.entity(s.slug)} target="_blank" rel="noopener">GenRank.com ↗</a>
                     </p>
                   );
                 })}
