@@ -57,7 +57,9 @@ export default async function Report({ params, searchParams }) {
       : '데이터를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
     return <p className="note">{msg}</p>;
   }
-  const { entity, category, diag, gaps, checklist, categories, found, ledger, lean, quick, site, cross, agenda } = r;
+  const { entity, category, diag, gaps, checklist, categories, found, ledger, lean, quick, site, cross, agenda, odd } = r;
+  const cHref = category ? `/c/${encodeURIComponent(category.key)}` : null;
+  const myOdd = (odd?.loners ?? []).find((l) => l.odd.top.id === entity.id || l.majority.id === entity.id) ?? odd?.loners?.[0] ?? null;
   const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' });
   const BOT = { open: ['허용', 'ok'], partial: ['허용(일부 경로 제외)', 'ok'], blocked: ['차단', 'bad'] };
   const computed = r.computedAt ? new Date(r.computedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' }) : null;
@@ -80,6 +82,7 @@ export default async function Report({ params, searchParams }) {
             ))}
           </nav>
         )}
+        {cHref && <p className="small"><a href={cHref}>{category.name_ko} 업종 판정 지도 — 질문 전체에서 AI 6곳이 누구를 꼽았나 →</a></p>}
         {category && <div className="head-acts"><WatchButton snap={summarize(r)} /><ShareButton title={`${entity.name} AI 추천 진단`} /></div>}
       </header>
 
@@ -87,7 +90,7 @@ export default async function Report({ params, searchParams }) {
         <p className="note">이 브랜드는 아직 측정된 업종이 없어요.</p>
       ) : (
         <>
-          {found && (found.takers.length > 0 || found.split || found.strong || ledger?.lockout || ledger?.split || lean) && (
+          {found && (found.takers.length > 0 || found.split || found.strong || ledger?.lockout || ledger?.split || lean || myOdd) && (
             <section className="found">
               <h2>이번 주 발견 <span className="muted">— 데이터에서 자동으로 뽑은 사실</span></h2>
               <ol>
@@ -123,6 +126,13 @@ export default async function Report({ params, searchParams }) {
                   <li>
                     <b>AI마다 다른 곳을 인용해요</b>: 같은 주 {category.name_ko} 질문에 답하면서 {withJosa(lean.hi.label, '은', '는')} 답변 {lean.hi.answers}개 중 <b>{lean.hi.n}개</b>에서 {lean.label} 출처{lean.domain && <>(예: {lean.domain})</>}를 인용했고, {withJosa(lean.lo.label, '은', '는')} {lean.lo.answers}개 중 <b>{lean.lo.n}개</b>였어요.
                     <br /><small className="muted">출처 유형(포털·언론·커뮤니티·지도·쇼핑 등)은 GenRank.com이 인용 도메인마다 붙인 분류를 그대로 썼고, 분모는 그 주 그 AI의 답변 수예요. 어느 AI에서 빠졌느냐에 따라 확인할 곳이 달라요. 인용과 언급의 인과는 확인되지 않았어요. 기준 주 {lean.week ?? '—'}.</small>
+                  </li>
+                )}
+                {myOdd && (
+                  <li>
+                    <b>혼자 다른 AI</b>: “<a href={qHref(myOdd.slug)}>{myOdd.text}</a>”에서 AI {myOdd.of}곳 중 {myOdd.majN}곳이 {withJosa(myOdd.majority.name, '을', '를')} 가장 자주 언급했는데, <b>{myOdd.odd.label}만</b> {withJosa(myOdd.odd.top.name, '을', '를')} 꼽았어요.
+                    {odd.bySurface[0] && <> 같은 경쟁 구도 질문 {odd.questions}개에서 다수와 다른 답이 가장 잦은 AI는 {odd.bySurface[0].label}(다수와 다름 {odd.bySurface[0].against}/{odd.bySurface[0].of})예요.</>}
+                    <br /><small className="muted">과반이 한 브랜드로 모인 질문만 셌어요. 다수와 다르다는 것은 틀렸다는 뜻이 아니라 다른 출처·기준으로 답한다는 신호예요. <a href={cHref}>업종 전체의 혼자 다른 AI 보기 →</a></small>
                   </li>
                 )}
                 {found.strong && (

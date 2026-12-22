@@ -310,3 +310,35 @@ test('회의 안건 Markdown: 채택·보류·미정, 담당, 다음 주 숫자'
   assert.equal(compareMetric({ value: 0, of: 6 }, { value: 2, of: 6 }).dir, 1);
   assert.equal(compareMetric({ value: 0, of: 6 }, { value: 2, of: 5 }).dir, 0);
 });
+
+// ---- 7차: 혼자 다른 AI · 업종 판정 지도 ----
+import { dissent, categoryBoard } from '../lib/analyze.js';
+
+test('혼자 다른 AI: 5:1 질문과 AI별 다수와 다른 비율, 과반 없으면 제외', () => {
+  const S = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const row = (slug, picks) => ({ slug, text: slug, cells: S.map((s, i) => ({ surface: s, label: s.toUpperCase(), top: picks[i] ? { id: picks[i], name: picks[i] } : null })) });
+  const d = dissent([
+    row('q1', ['X', 'X', 'X', 'X', 'X', 'Y']), // f 혼자 다름
+    row('q2', ['X', 'X', 'Y', 'Y', 'Z', 'Z']), // 과반 없음 → 제외
+    row('q3', ['Z', 'Z', 'Z', 'W', 'Z', 'V']), // 과반 Z(4/6), d·f 다름
+  ]);
+  assert.equal(d.questions, 2);
+  assert.equal(d.loners.length, 1);
+  assert.equal(d.loners[0].odd.label, 'F');
+  assert.equal(d.loners[0].majority.id, 'X');
+  assert.deepEqual(d.bySurface[0], { surface: 'f', label: 'F', with: 0, against: 2, of: 2 });
+  assert.equal(d.lonerCount.f, 1);
+});
+
+test('업종 판정 지도: 질문별 판정·만장일치 수·가장 많은 칸', () => {
+  const models = [{ model_id: 'm1', name: 'GPT' }, { model_id: 'm2', name: 'GPT' }, { model_id: 'm3', name: 'GPT' }];
+  const res = (slug, ids) => ({ question: { slug }, week_start: '2026-12-20', models, entities: [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }],
+    cells_4w: { cells: ids.map((id, i) => ({ model_id: `m${i + 1}`, entity_id: id, mentions: 3, trials: 4 })) } });
+  const b = categoryBoard({ questions: [{ slug: 'q1', text: '질문1' }, { slug: 'q2', text: '질문2' }], results: [res('q1', ['x', 'x', 'x']), res('q2', ['x', 'y', 'y'])] });
+  assert.equal(b.unanimous, 1);
+  assert.equal(b.split, 1);
+  assert.equal(b.leaders[0].name, 'X');
+  assert.equal(b.leaders[0].cells, 4);
+  assert.equal(b.dissent.loners.length, 1);
+  assert.equal(b.week, '2026-12-20');
+});

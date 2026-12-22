@@ -16,7 +16,7 @@ AI 서비스 6곳(ChatGPT · 네이버 AI 브리핑 · Claude · Gemini · 구�
 ```bash
 npm install
 cp .env.example .env.local   # GENRANK_API_KEY=grk_…(필수, 저장소에 넣지 않음) · SITE_URL=https://…
-npm run dev                  # http://localhost:3000 — 판정 규칙 단위 테스트는 npm test (22개)
+npm run dev                  # http://localhost:3000 — 판정 규칙 단위 테스트는 npm test (24개)
 ```
 
 키 없이 기록해 둔 응답으로 돌리려면 `GENRANK_FIXTURES=<폴더> npm run dev` (아래 "키 없이 화면 개발하기").
@@ -42,8 +42,18 @@ npm run dev                  # http://localhost:3000 — 판정 규칙 단위 �
 - **느린 응답 안내**(`app/slow.jsx`, `app/b/[slug]/loading.jsx`, `app/q/[slug]/loading.jsx`): 첫 계산 동안 ① 무엇을 기다리는지(위 API 경로를 단계별로) ② 기다린 시간(초) ③ 4초·12초가 지나면 안내 문구를 바꿔 "새로고침하지 말고 기다려 주세요" → "평소보다 오래 걸려요, 1~2분 뒤 다시"를 보여 줍니다.
 - **계산 시각 표시**: 리포트 머리에 "이 화면은 ○시 ○분에 계산 · 6시간마다 다시 계산", 사이트 교차표에 "확인 시각"을 적습니다.
 - **실패해도 다른 부분은 열림**: 브랜드 사이트를 읽지 못하면 교차표만 "열리지 않았어요"로 표시하고 나머지 리포트는 그대로 보여 줍니다. 첫 화면 예시 카드는 계산에 실패한 브랜드만 빼고 보여 줍니다.
-- **테스트**: `npm test` — 판정 기록·공백·인용 쏠림·교차표·robots 해석·주소 검증·회의 안건 Markdown 22개.
+- **테스트**: `npm test` — 판정 기록·공백·인용 쏠림·교차표·robots 해석·주소 검증·회의 안건 Markdown·혼자 다른 AI·업종 판정 지도 24개.
 - **키 보호**: API 키는 서버 환경변수로만 쓰고 브라우저로 보내지 않습니다. 사용자가 넣는 사이트 주소는 공개 도메인만 받습니다(IP·localhost 거절).
+
+## 주소 체계 (검색 노출)
+
+| 주소 | 무엇 | 메타데이터(`generateMetadata`) | 공유 그림(`opengraph-image.jsx`) | sitemap |
+| --- | --- | --- | --- | --- |
+| `/b/[브랜드]` 예: [/b/교촌치킨](https://brand-ai-radar.vercel.app/b/%EA%B5%90%EC%B4%8C%EC%B9%98%ED%82%A8) | 브랜드 1곳의 판정 기록·회의 안건·사이트 교차표 | 브랜드별 제목·설명(언급 AI·공백 칸)·canonical·og·twitter | 언급한 AI·4주 언급·공백 칸 | 업종 1위 브랜드 20곳 |
+| `/c/[업종]` 예: [/c/services-restaurant-brands](https://brand-ai-radar.vercel.app/c/services-restaurant-brands) | 업종 질문 전체의 AI 6곳 판정 지도·혼자 다른 AI | 업종별 제목·설명(만장일치·갈림·다수와 다른 AI)·canonical·og·twitter | 만장일치·갈림·가장 많은 칸·다수와 다른 AI | 예시 업종 2곳 |
+| `/q/[질문]` 예: [/q/restaurant-brands-best-general-3](https://brand-ai-radar.vercel.app/q/restaurant-brands-best-general-3) | 질문 1개의 AI별 상위 5곳 | 질문별 제목·설명(만장일치·갈림)·canonical·og·twitter | 만장일치·갈림·가장 많은 AI에 오른 브랜드 | 예시 업종 질문 최대 20개씩 |
+
+세 주소는 서로 이어집니다: 리포트 머리 → 업종 판정 지도, 판정표의 질문 → `/q`, 질문 페이지 → 업종 판정 지도, 업종 지도의 브랜드 → 리포트.
 
 ## 디자인 근거(글 설명)
 
@@ -83,6 +93,14 @@ npm run dev                  # http://localhost:3000 — 판정 규칙 단위 �
 
 **교차표** (`crossTable()`): AI 6곳마다 ① 판정 기록(우리가 언급된 질문 수 · 가장 자주 언급된 칸) ② 그 AI가 답을 만들 때 페이지를 읽는 봇의 robots 판정(각 회사 공개 문서 기준: ChatGPT = OAI-SearchBot·ChatGPT-User, Claude = Claude-SearchBot·Claude-User, 구글 AI 개요·Gemini = Googlebot·Google-Extended, 네이버 = Yeti) ③ 그 AI가 같은 주 이 업종 답변에서 가장 많이 인용한 출처 유형(답변 수 분모)을 한 줄에 놓습니다. 사이트 설정과 언급 사이의 인과는 단정하지 않고, 회의에서 확인할 곳을 고르는 용도로만 씁니다.
 
+## 놀라운 사실: 혼자 다른 AI (`dissent()`)
+
+질문마다 AI별로 가장 자주 언급한 브랜드를 정하고, 그중 과반이 꼽은 브랜드를 "다수"로 봅니다(과반이 없으면 세지 않음).
+① 다섯 곳이 같은 브랜드를 꼽았는데 **한 곳만 다른 브랜드를 꼽은 질문**, ② AI마다 **다수와 다른 답을 한 비율**을 셉니다.
+예) 외식 프랜차이즈(기준 주 2026-12-20): "치킨 프랜차이즈 순위 알려줘"에서 AI 6곳 중 5곳이 BBQ를 가장 자주 언급했는데 **Gemini만 bhc**, "떡볶이 프랜차이즈 추천해 줘"에서는 **ChatGPT만 신전떡볶이**.
+과반이 정해진 질문 6개 중 **네이버 AI탭은 3개(50%)에서 다수와 다른 브랜드**를 가장 자주 언급했고, 구글 AI 개요는 0개였습니다.
+같은 업종 질문이라도 어느 AI에서 확인하느냐에 따라 "업계 1위"가 달라진다는 뜻이라, 리포트의 이번 주 발견·회의 안건(우리 브랜드가 걸린 경우)과 업종 판정 지도에 넣었습니다. 다수와 다르다는 것은 틀렸다는 뜻이 아니라고 화면에 함께 적습니다.
+
 ## GenRank 데이터의 새 쓰임 — 순위표를 "판정 기록"으로
 
 GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같은 응답을 **질문 × AI 칸의 판정 기록**으로 다시 엮고, 일반 검색으로는 알 수 없는 사실을 자동으로 뽑습니다.
@@ -111,6 +129,10 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 **판정 기록 × 우리 사이트** — 사이트 신호 4가지와 AI별 교차표(교촌치킨: 사이트맵이 안 보이고, llms.txt 주소는 HTML 페이지를 돌려줌)
 
 <img src="docs/report-cross.png" width="720">
+
+**업종 판정 지도 `/c/[업종]`** — 업종 질문 전체의 AI 6곳 판정, 혼자 다른 AI(노란 칸), AI별 다수와 다른 비율
+
+<img src="docs/category.png" width="720">
 
 **이번 주 발견** — 빠진 칸에서 가장 자주 언급된 브랜드, 경쟁사 독점 질문, AI 의견이 가장 갈린 질문, 인용 쏠림, 가장 강한 질문(모두 분모·기준 주·출처 표시)
 
@@ -158,7 +180,7 @@ GenRank.com은 업종별 **순위표**입니다. 브랜드 AI 레이더는 같�
 
 - **첫 화면 실제 진단 예시**: 업종이 다른 브랜드 2곳(교촌치킨·유디치과)을 이번 주 데이터로 계산해 근거 문장과 함께 보여 줍니다(6시간마다 갱신).
 - **주소별 메타데이터·공유 그림**: `/b/[브랜드]`와 `/q/[질문]` 모두 `generateMetadata`로 주소마다 다른 제목·설명·canonical·`og:title`·`twitter:card`를 만들고, `opengraph-image.jsx`로 주소마다 다른 `og:image`(리포트: 언급한 AI·4주 언급·공백 칸 / 질문: 만장일치·갈림·가장 많은 AI에 오른 브랜드)를 만듭니다.
-- **판정 기록·이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `verdicts()`, `citeLean()`, `questionBoard()`, `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`, 22개).
+- **판정 기록·이번 주 발견·바로 해 볼 것**: `lib/analyze.js`의 `verdicts()`, `citeLean()`, `questionBoard()`, `findings()`, `faqDraft()`, `robotsAllow()` — 순수 함수라 테스트로 확인해요(`test/analyze.test.mjs`, 24개).
 - **관심 브랜드**: `app/watch.jsx` — 서버로 아무것도 보내지 않고 `localStorage`에만 저장합니다.
 - **모바일**: 390px 화면에서 가로 넘침 없음을 확인했고, 공백 표는 질문 칸을 고정한 채 옆으로 밀어 봅니다.
 
@@ -193,6 +215,7 @@ app/
   b/[slug]/loading.jsx 처음 계산할 때의 안내(무엇을 불러오는지, 얼마나 걸리는지)
   q/[slug]/page.jsx   질문 하나의 판정(AI별 가장 자주 언급한 상위 5곳)
   q/[slug]/opengraph-image.jsx 질문별 공유 그림
+  c/[key]/page.jsx    업종 판정 지도(혼자 다른 AI) · c/[key]/opengraph-image.jsx · c/[key]/loading.jsx
   agenda.jsx          회의 안건: 채택·보류·담당, Markdown 복사·내려받기, 다음 주 비교, 첫 화면 '지난 회의 안건'(클라이언트)
   slow.jsx            느린 응답 안내(기다린 초·단계·안내 문구, 클라이언트)
   q/[slug]/loading.jsx 질문 페이지 느린 응답 안내
@@ -202,6 +225,7 @@ lib/
   analyze.js          진단·공백·판정 기록·인용 쏠림·교차표·회의 안건 후보·점검 판정
   sitecheck.js        브랜드 사이트 공개 신호 읽기(robots·사이트맵·JSON-LD·llms.txt)
   agenda.js           회의 안건 Markdown·지난주 비교(순수 함수, 브라우저에서도 씀)
+  category.js         업종 판정 지도 1장에 필요한 호출 묶음(2건)
   report.js           리포트 1장에 필요한 호출 묶음
   summary.js          카드·공유 그림·저장용 요약
   og.js               공유 그림용 한국어 글꼴(Noto Sans KR, 필요한 글자만)

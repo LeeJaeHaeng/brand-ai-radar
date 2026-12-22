@@ -23,7 +23,7 @@ function SampleCard({ s }) {
     <article className="sample">
       <header>
         <a href={href}><b>{s.name}</b></a>{' '}
-        <span className="muted">· {s.categoryKey ? <a href={genrankUrl.category(s.categoryKey)} target="_blank" rel="noopener">{s.category}</a> : s.category} · 기준 주 {s.week} · <a href={genrankUrl.entity(s.slug)} target="_blank" rel="noopener">GenRank.com ↗</a></span>
+        <span className="muted">· {s.categoryKey ? <a href={`/c/${encodeURIComponent(s.categoryKey)}`}>{s.category} 판정 지도</a> : s.category} · 기준 주 {s.week} · <a href={genrankUrl.entity(s.slug)} target="_blank" rel="noopener">GenRank.com ↗</a></span>
       </header>
       <ul className="nums">
         <li><b>{s.seenOn}<small>/{s.surfaces}</small></b><span>언급한 AI</span></li>

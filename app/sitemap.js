@@ -25,6 +25,7 @@ export default async function sitemap() {
   }
   // 질문별 판정 페이지: 첫 화면 예시 업종 2곳의 활성 질문(호출 2건)
   for (const key of Q_CATEGORIES) {
+    pages.push({ url: `${SITE_URL}/c/${encodeURIComponent(key)}`, changeFrequency: 'weekly', priority: 0.7 });
     try {
       const { questions = [] } = await gr(`/categories/${encodeURIComponent(key)}/questions`, { limit: 200 }, { revalidate });
       for (const q of questions.filter((x) => x.status !== 'retired' && !x.region_id).slice(0, 20)) {
