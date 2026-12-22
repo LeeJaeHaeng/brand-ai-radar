@@ -91,7 +91,7 @@ export default async function Category({ params }) {
             <>
               <p>다수(과반)가 정해진 질문 {d.questions}개에서, AI마다 <b>다수와 다른 브랜드를 가장 자주 언급한 비율</b>:</p>
               <table className="bars">
-                <thead><tr><th>AI</th><th>다수와 다름</th><th>비율</th><th>혼자 다른 질문</th></tr></thead>
+                <thead><tr><th>AI</th><th>다수와 다른 브랜드를 꼽은 질문<br /><small>(다른 AI 여러 곳과 함께 달라도 셈)</small></th><th>비율</th><th>혼자만 다른 질문<br /><small>(5:1처럼 이 AI 한 곳만 다름)</small></th></tr></thead>
                 <tbody>
                   {d.bySurface.map((s) => (
                     <tr key={s.surface}>

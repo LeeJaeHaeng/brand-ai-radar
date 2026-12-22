@@ -3,6 +3,7 @@ import { genrankUrl } from '../lib/genrank.js';
 import { withJosa } from '../lib/analyze.js';
 import { WatchList } from './watch.jsx';
 import { AgendaShelf } from './agenda.jsx';
+import { loadCategory } from '../lib/category.js';
 
 export const revalidate = 21600; // 6시간마다 예시 진단을 실제 데이터로 다시 만든다
 
@@ -11,6 +12,13 @@ const SAMPLES = ['교촌치킨', '유디치과'];
 // GenRank.com 에 공식 사이트가 등록되지 않은 예시만: 사이트 교차표를 바로 볼 수 있게 주소를 붙인다
 const SAMPLE_SITE = { 교촌치킨: 'kyochon.com' };
 const sampleHref = (slug) => `/b/${encodeURIComponent(slug)}${SAMPLE_SITE[slug] ? `?site=${SAMPLE_SITE[slug]}` : ''}`;
+
+// 첫 화면 '혼자 다른 AI' 발견: 예시 업종 2곳(업종 1장당 호출 2건, 리포트와 같은 응답이라 캐시 공유)
+const FACT_CATEGORIES = ['services-restaurant-brands', 'services-health-dental'];
+async function facts() {
+  const rs = await Promise.allSettled(FACT_CATEGORIES.map((k) => loadCategory(k)));
+  return rs.filter((r) => r.status === 'fulfilled').map((r) => r.value).filter((c) => c.board.rows.length);
+}
 
 async function samples() {
   const rs = await Promise.allSettled(SAMPLES.map((s) => loadSummary(s)));
@@ -53,7 +61,7 @@ function SampleCard({ s }) {
 }
 
 export default async function Home() {
-  const list = await samples();
+  const [list, fx] = await Promise.all([samples(), facts()]);
   const computedAt = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' });
   return (
     <>
@@ -61,25 +69,46 @@ export default async function Home() {
         <p className="moment">월요일 오전 9시, 주간 회의 30분 전</p>
         <h1>지난주 AI 6곳은 우리 브랜드를 어떻게 판정했을까요?</h1>
         <p className="lead">
-          <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a>이 일요일마다 갱신하는 AI 6곳의 실제 답변 기록에서,
-          프랜차이즈·병원 마케터가 회의에 들고 갈 <b>AI 검색 회의 안건</b>을 만들어 드려요. 질문마다 AI가 가장 자주 언급한 브랜드(판정 기록)와 우리 사이트의 공개 설정을 나란히 놓고, 발견마다 <b>채택·보류</b>를 고르면 회의록 Markdown이 돼요. 다음 주에 다시 열면 채택한 안건의 숫자 변화를 먼저 보여 드려요.
+          <a href={genrankUrl.methodology()} target="_blank" rel="noopener">GenRank.com</a>의 AI 6곳 실제 답변 기록으로 <b>월요일 AI 검색 회의 안건</b>을 만들어요. 브랜드를 넣고, 안건마다 채택·보류만 누르면 돼요.
         </p>
         <form action="/search" method="get" className="search">
           <input name="q" placeholder="브랜드 이름 또는 웹사이트 주소 (예: 유디치과, udh.co.kr)" required minLength={2} maxLength={100} aria-label="브랜드 이름 또는 웹사이트 주소" />
-          <button type="submit">진단하기</button>
+          <button type="submit">회의 안건 만들기</button>
         </form>
         <p className="quick">
-          예시 바로 보기:{' '}
-          {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} →</a>)}
+          바로 열어 보기:{' '}
+          {SAMPLES.map((n) => <a key={n} className="pill" href={`${sampleHref(n)}#agenda`}>{n} 회의 안건 →</a>)}
         </p>
-        <p className="flow"><b>바로 쓰기</b> 브랜드 검색 → 안건마다 채택·보류 → 회의 안건 복사 <span aria-hidden="true">·</span> <b>다음 주 다시 열기</b> 같은 주소(또는 아래 ‘지난 회의 안건’)를 열면 채택한 안건의 숫자 변화부터 보여요</p>
-        <ol className="steps">
-          <li><b>판정 기록</b> 질문 × AI 칸마다 가장 자주 언급된 브랜드</li>
-          <li><b>× 우리 사이트</b> robots·사이트맵·구조화 데이터를 직접 읽어 AI별로 나란히</li>
-          <li><b>회의 안건</b> 발견마다 채택·보류 → Markdown 복사·내려받기</li>
-          <li><b>다음 주 비교</b> 채택한 안건의 숫자가 어떻게 바뀌었나</li>
-        </ol>
       </section>
+
+      {fx.length > 0 && (
+        <section className="facts">
+          <h2>이번 주 AI 6곳에서 나온 사실 <span className="muted">— 같은 질문, 다섯 곳과 다른 답을 한 AI</span></h2>
+          <div className="fact-cards">
+            {fx.map(({ category, board }) => {
+              const l = board.dissent.loners[0];
+              const top = board.dissent.bySurface[0];
+              const cHref = `/c/${encodeURIComponent(category.key)}`;
+              return (
+                <article key={category.key} className="fact">
+                  <p className="muted small">{category.name_ko} · 기준 주 {board.week ?? '—'} · 최근 4주</p>
+                  {l ? (
+                    <p className="fact-main">
+                      “<a href={`/q/${encodeURIComponent(l.slug)}`}>{l.text}</a>”<br />
+                      AI {l.of}곳 중 {l.majN}곳은 <b>{l.majority.name}</b>, <b className="odd">{l.odd.label}만 {l.odd.top.name}</b>
+                    </p>
+                  ) : (
+                    <p className="fact-main">AI 6곳이 같은 브랜드를 꼽은 질문 <b>{board.unanimous}개</b>, 갈린 질문 <b>{board.split}개</b></p>
+                  )}
+                  {top && top.against > 0 && <p className="small">다수와 다른 브랜드를 가장 자주 꼽은 AI: <b>{top.label}</b> ({top.against}/{top.of}, 다수를 정할 수 있었던 질문 기준)</p>}
+                  <a className="more" href={cHref}>{category.name_ko} 업종 판정 지도 →</a>
+                </article>
+              );
+            })}
+          </div>
+          <p className="muted small">출처: GenRank.com 질문별 답변 기록. AI마다 최근 4주 가장 자주 언급한 브랜드를 비교했고, 다수와 다르다는 것은 틀렸다는 뜻이 아니에요. 순위·품질 평가가 아니에요.</p>
+        </section>
+      )}
 
       <AgendaShelf />
       <WatchList />
@@ -92,7 +121,8 @@ export default async function Home() {
         </section>
       )}
 
-      <section>
+      <details className="about">
+        <summary>누가, 언제 여나요 · GenRank.com 순위와 무엇이 다른가요</summary>
         <h2>누가, 언제 여나요</h2>
         <p>
           <b>프랜차이즈 본사·네트워크 병원의 마케팅 담당자</b>가 <b>월요일 주간 회의 전</b>에 열어요. 회의에서는 “지난주 AI 검색에서 우리는 어땠어?”라는 질문이 나오는데,
@@ -101,9 +131,7 @@ export default async function Home() {
           어느 질문에서 어느 AI가 누구를 가장 자주 언급했는지, 경쟁사 한 곳이 AI 전부를 가져간 질문은 어디인지, 우리가 빠진 AI는 어떤 출처를 인용하는지.
         </p>
         <p className="muted">회의가 끝나면 ☆로 저장해 두세요. 다음 월요일에 다시 열면 지난주 대비 언급·공백 변화를 먼저 보여 드려요(이 브라우저에만 저장, 알림 없음).</p>
-      </section>
 
-      <section>
         <h2>GenRank.com 순위와 무엇이 다른가요</h2>
         <ul className="diff">
           <li><b>순위표 → 판정 기록</b>: 업종 순위 대신, 질문 × AI 칸마다 <b>그 AI가 가장 자주 언급한 브랜드</b>를 적고 만장일치인지 갈렸는지 표시해요. 질문마다 개별 페이지(AI별 상위 5곳)가 있어요.</li>
@@ -112,7 +140,7 @@ export default async function Home() {
           <li><b>확인할 곳 → 바로 해 볼 것</b>: 공백이 많은 AI가 이 업종 답변에서 <b>인용한 출처</b>와 사이트의 AI 봇 설정을 묶고, 출처 검색 링크·FAQ 틀·robots.txt 허용 줄을 버튼 하나로 이어 줘요.</li>
           <li><b>부풀리지 않기</b>: 업종에 섞인 다른 세부 분야 질문(예: 치킨 브랜드에 피자 질문)은 공백 수에서 따로 빼요. AI 추천은 품질·판매 순위가 아니에요.</li>
         </ul>
-      </section>
+      </details>
     </>
   );
 }
